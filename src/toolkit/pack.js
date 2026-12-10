@@ -34,7 +34,7 @@ function readPack(text) {
     if (e && typeof e.catalog === 'string') {
       const c = byId.get(e.catalog);
       if (!c) { rejected.push(`Unknown catalog item "${String(e.catalog).slice(0, 40)}".`); continue; }
-      if (!seen.has(c.id)) { seen.add(c.id); items.push({ key: c.id, kind: c.kind, label: c.name, source: c.kind === 'plugin' ? c.marketplace.source : c.mcp.url, reviewed: true, entry: c }); }
+      if (!seen.has(c.id)) { seen.add(c.id); items.push({ key: c.id, kind: c.kind, label: c.name, source: c.kind === 'plugin' ? c.marketplace.source : c.kind === 'skills' ? `github.com/${c.repo}` : c.mcp.url, reviewed: true, entry: c }); }
     } else if (e && typeof e.plugin === 'string' && PLUGIN.test(e.plugin) && e.marketplace && NAME.test(String(e.marketplace.name)) && sourceOk(e.marketplace.source) && e.plugin.endsWith('@' + e.marketplace.name)) {
       if (seen.has(e.plugin)) continue; seen.add(e.plugin);
       const known = catalog.find((c) => c.plugin === e.plugin);

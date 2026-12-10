@@ -232,6 +232,19 @@
         "transport": "http",
         "url": "https://learn.microsoft.com/api/mcp"
       }
+    },
+    {
+      "id": "roblox-brain",
+      "kind": "skills",
+      "name": "Roblox Brain",
+      "blurb": "23 short Roblox skills for coding agents (Luau, networking, data, security, performance, tooling). May overlap skills you already have; Kiln never replaces one of yours.",
+      "tags": [
+        "roblox",
+        "claude"
+      ],
+      "repo": "TabooHarmony/roblox-brain",
+      "path": "skills",
+      "credit": "Roblox Brain by TabooHarmony, MIT license"
     }
   ]
 }

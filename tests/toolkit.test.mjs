@@ -17,6 +17,7 @@ test('catalog: unique ids, valid plugin ids and sources, https MCP urls, no secr
     assert.ok(!ids.has(e.id), e.id); ids.add(e.id);
     assert.ok(e.name && e.blurb && e.tags.length, e.id);
     if (e.kind === 'plugin') { assert.match(e.plugin, PLUGIN); assert.ok(e.plugin.endsWith('@' + e.marketplace.name)); assert.match(e.marketplace.source, /^(https:\/\/[\w./-]+|[\w.-]+\/[\w.-]+)$/); }
+    else if (e.kind === 'skills') { assert.match(e.repo, /^[\w.-]+\/[\w.-]+$/); assert.equal(e.path, 'skills'); assert.ok(e.credit); }
     else { assert.match(e.mcp.name, NAME); assert.match(e.mcp.url, /^https:\/\//); assert.equal(e.mcp.transport, 'http'); }
   }
   assert.ok(!/C:\\\\|\/Users\/|token|secret/i.test(JSON.stringify(catalog)));

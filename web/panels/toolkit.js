@@ -1,4 +1,5 @@
 import { h } from '../lib/dom.js';
+import { flash } from '../lib/toast.js';
 import { pills } from '../lib/pills.js';
 import { confirmDialog } from '../lib/dialog.js';
 import { fmtInt, plural } from '../lib/format.js';
@@ -12,20 +13,22 @@ async function load(done) {
   done();
 }
 
-const verb = (it) => (it.kind === 'mcp' ? 'server' : 'plugin');
+const verb = (it) => (it.kind === 'mcp' ? 'server' : it.kind === 'skills' ? 'skill pack' : 'plugin');
 
 async function act(it, install) {
   const warn = it.kind === 'mcp'
     ? 'An MCP server runs code or talks to a remote service with whatever access you give it. Only add servers you trust.'
-    : 'Plugins can run code and hooks on your PC. Only install ones you trust.';
+    : it.kind === 'skills'
+      ? 'Skills are instructions Claude follows, written by someone else. Kiln downloads them from the source above, never replaces a skill you already have, and Remove deletes only what it added.'
+      : 'Plugins can run code and hooks on your PC. Only install ones you trust.';
   const ok = await confirmDialog({ title: `${install ? 'Install' : 'Remove'} ${it.name}?`, yes: install ? 'Install' : 'Remove', body: [
-    h('p', {}, `${install ? 'Kiln will ask Claude Code to add' : 'Kiln will ask Claude Code to remove'} the ${verb(it)} "${it.name}"${install ? ` from ${it.source}` : ''}.`),
+    h('p', {}, `${install ? (it.kind === 'skills' ? 'Kiln will download and add' : 'Kiln will ask Claude Code to add') : (it.kind === 'skills' ? 'Kiln will remove' : 'Kiln will ask Claude Code to remove')} the ${verb(it)} "${it.name}"${install ? ` from ${it.source}` : ''}.`),
     install && h('p', {}, warn), h('p', {}, 'It takes effect in new Claude Code sessions.')].filter(Boolean) });
   if (!ok) return;
   busy.set(it.id, install ? 'Installing…' : 'Removing…'); results.delete(it.id); refresh();
   const r = await (install ? window.workbench.toolkitInstall(it.id) : window.workbench.toolkitRemove(it.id));
   busy.delete(it.id);
-  if (!r.ok) results.set(it.id, r.message || 'Failed.');
+  if (!r.ok) { results.set(it.id, r.message || 'Failed.'); flash('error', r.message || 'Failed.'); } else flash('good', r.message || (install ? 'Installed.' : 'Removed.'));
   data = null; refresh();
 }
 
@@ -63,7 +66,7 @@ function detail() {
     const opts = [['all', 'All'], ['roblox', 'Roblox'], ['claude', 'Claude'], ['installed', 'Installed'], ['missing', 'Not installed']].map(([key, label]) => ({ key, label, count: data.items.filter(f[key]).length }));
     const bar = pills('toolkit', opts, paint);
     const rows = data.items.filter(f[bar.current]).map((it) => h('div', { class: 'tk-row' },
-      h('div', { class: 'tk-main' }, h('div', { class: 'tk-name' }, it.name, h('span', { class: 'agent-tag mono' }, it.kind === 'mcp' ? 'server' : 'plugin')),
+      h('div', { class: 'tk-main' }, h('div', { class: 'tk-name' }, it.name, h('span', { class: 'agent-tag mono' }, it.kind === 'mcp' ? 'server' : it.kind === 'skills' ? 'skills' : 'plugin')),
         h('div', { class: 'dim' }, it.blurb), h('div', { class: 'mono dim tk-src' }, it.source), it.credit && h('div', { class: 'dim' }, `Credit: ${it.credit}`),
         results.has(it.id) && h('div', { class: 'set-status', 'data-status': 'error' }, results.get(it.id))),
       h('div', { class: 'tk-act' }, it.status !== 'missing' && h('span', { class: 'tk-state' }, it.status === 'disabled' ? 'Installed, off' : 'Installed'),

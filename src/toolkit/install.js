@@ -2,6 +2,7 @@
 const { spawn } = require('node:child_process');
 const { findClaude } = require('../dispatch/run');
 const { PLUGIN, NAME } = require('./pack');
+const { installSkillPack, removeSkillPack } = require('./skillpack');
 
 function runCli(bin, args, env, timeoutMs = 120000) {
   return new Promise((resolve) => {
@@ -16,10 +17,11 @@ function runCli(bin, args, env, timeoutMs = 120000) {
   });
 }
 
-function createInstaller({ bin = findClaude(), preArgs = [], env = process.env, knownMarketplaces = () => ({}) } = {}) {
+function createInstaller({ bin = findClaude(), preArgs = [], env = process.env, knownMarketplaces = () => ({}), configDir, fetchImpl, extract } = {}) {
   const run = (b, args, e) => runCli(b, [...preArgs, ...args], e);
   return {
     async install(entry) {
+      if (entry.kind === 'skills') return installSkillPack(entry, { configDir, fetchImpl, extract });
       if (entry.kind === 'plugin') {
         if (!PLUGIN.test(entry.plugin)) return { ok: false, message: 'Not a valid plugin id.' };
         if (!knownMarketplaces()[entry.marketplace.name]) {
@@ -33,6 +35,7 @@ function createInstaller({ bin = findClaude(), preArgs = [], env = process.env, 
       return run(bin, ['mcp', 'add', '--scope', 'user', '--transport', 'http', m.name, m.url], env);
     },
     async remove(entry) {
+      if (entry.kind === 'skills') return removeSkillPack(entry, { configDir });
       if (entry.kind === 'plugin') return PLUGIN.test(entry.plugin) ? run(bin, ['plugin', 'uninstall', entry.plugin], env) : { ok: false, message: 'Not a valid plugin id.' };
       return NAME.test(entry.mcp.name) ? run(bin, ['mcp', 'remove', '--scope', 'user', entry.mcp.name], env) : { ok: false, message: 'Not a valid server name.' };
     },

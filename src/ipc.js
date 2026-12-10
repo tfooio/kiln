@@ -22,7 +22,7 @@ const { readAll } = require('./usage/log');
 
 function registerIpc({ store, updater, getWindow, scanner, settingsFile, commands = {}, usage, usageSettings, dataDir, queue, dispatchSettings, trends, roblox, team, notifier, toolkit = {} }) {
   const tkState = () => readState(toolkit.configDir, toolkit.homeJson);
-  const installer = toolkit.installer || createInstaller({ knownMarketplaces: () => tkState().marketplaces });
+  const installer = toolkit.installer || createInstaller({ knownMarketplaces: () => tkState().marketplaces, configDir: toolkit.configDir });
   let lastImport = new Map();
   const toolkitSummary = () => { const st = tkState(); return { installed: catalog.filter((e) => statusOf(e, st) !== 'missing').length, total: catalog.length }; };
   const hookCommand = commands.hook;
@@ -178,7 +178,7 @@ function registerIpc({ store, updater, getWindow, scanner, settingsFile, command
   ipcMain.handle('toolkit:get', () => {
     const st = tkState();
     return { claudeFound: Boolean(toolkit.installer || findClaude()), skills: st.skills,
-      items: catalog.map((e) => ({ id: e.id, kind: e.kind, name: e.name, blurb: e.blurb, tags: e.tags, credit: e.credit || null, source: e.kind === 'plugin' ? e.marketplace.source : e.mcp.url, status: statusOf(e, st) })) };
+      items: catalog.map((e) => ({ id: e.id, kind: e.kind, name: e.name, blurb: e.blurb, tags: e.tags, credit: e.credit || null, source: e.kind === 'plugin' ? e.marketplace.source : e.kind === 'skills' ? `github.com/${e.repo}` : e.mcp.url, status: statusOf(e, st) })) };
   });
   const change = async (id, fn) => { const e = byId.get(String(id)); if (!e) return { ok: false, message: 'Unknown item.' }; return fn(e); };
   ipcMain.handle('toolkit:install', (_e, id) => change(id, (e) => installer.install(e)));

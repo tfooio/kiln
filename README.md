@@ -107,6 +107,9 @@ The Toolkit page lists recommended Claude Code plugins and MCP servers (Roblox a
 - LihFolk Vault V2 is listed by reference and installed from its own repository (CC BY 4.0, credit shown on its row).
 - Your own skills in `~/.claude/skills` are not copied anywhere. Local skills are shown as a count only.
 
+### Skill packs
+Some Toolkit entries (for example Roblox Brain, 23 Roblox skills by TabooHarmony, MIT) are packs of Claude skills rather than plugins. Kiln downloads them from the original GitHub repo when you press Install, copies only skill folders into `~/.claude/skills`, never replaces a skill you already have, and Remove deletes only what it added.
+
 ## Log formats
 
 `tasks.jsonl`:

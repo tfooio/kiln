@@ -28,10 +28,13 @@ function readState(configDir = path.join(os.homedir(), '.claude'), homeJson = pa
   const mcp = new Set([...readJson(homeJson, (d) => keys(d.mcpServers)), ...readJson(path.join(configDir, 'mcp.json'), (d) => keys(d.mcpServers || d))]);
   let skills = [];
   try { skills = fs.readdirSync(path.join(configDir, 'skills')).filter((n) => !n.startsWith('.')).sort(); } catch { /* none */ }
-  return { plugins, enabled, marketplaces, mcp: [...mcp], skills };
+  let skillpacks = {}; try { skillpacks = JSON.parse(fs.readFileSync(path.join(configDir, 'skills', '.kiln-skillpacks.json'), 'utf8')) || {}; } catch { /* none installed by Kiln */ }
+  return { plugins, enabled, marketplaces, mcp: [...mcp], skills, skillpacks };
 }
 
-const statusOf = (entry, st) => (entry.kind === 'mcp'
+const statusOf = (entry, st) => (entry.kind === 'skills'
+  ? ((st.skillpacks?.[entry.id] || []).some((n) => st.skills.includes(n)) ? 'installed' : 'missing')
+  : entry.kind === 'mcp'
   ? (st.mcp.includes(entry.mcp.name) ? 'installed' : 'missing')
   : st.plugins.includes(entry.plugin) ? (st.enabled.includes(entry.plugin) ? 'installed' : 'disabled') : 'missing');
 
