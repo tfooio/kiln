@@ -66,7 +66,12 @@ app.whenReady().then(async () => {
   };
   const hist = createHistory(path.join(tdir, 'trends'));
   for (let i = 0; i <= 24; i++) hist.append(mk(Date.now() - (24 - i) * 3600000, 0.8 + (i / 24) * 0.4));
-  registerIpc({ trends, store, getWindow: () => win, scanner, settingsFile, commands: { hook: '"C:\\Kiln\\k.cmd" --kiln-hook', status: '"C:\\Kiln\\s.cmd" --kiln-statusline', gate: '"C:\\Kiln\\g.cmd" --kiln-gate' }, dataDir: path.join(os.tmpdir(), `kiln-cap-data-${process.pid}`), usageSettings: { get: () => ({ capPct: 15, dayStartHour: 4, fiveStop: 95, enforce: false, notify: true }), set() {} }, toolkit: { configDir: tkDir, homeJson: path.join(tkDir, 'none.json'), installer: fakeInstaller }, usage: fakeUsage, queue: fakeQueue, dispatchSettings: fakeDispatch, updater: { check() {}, install() {}, state: () => state } });
+  let rbxKey = false; let rbxGroup = null;
+  const fakeRbx = { keystore: { available: () => true, has: () => rbxKey, set: () => { rbxKey = true; return { ok: true }; }, clear: () => { rbxKey = false; } }, settings: { get: () => ({ groupId: rbxGroup }), set: (p) => { rbxGroup = p.groupId; } },
+    usernames: async () => new Map([[1, 'BuilderOne'], [2, 'ScripterTwo'], [3, 'ArtistThree'], [4, 'NewPlayer']]),
+    api: { group: async () => ({ ok: true, group: { id: 42, name: 'Sample Studio', members: 4, owner: 'users/1', locked: false } }), roles: async () => ({ ok: true, roles: [{ id: 3, name: 'Owner', rank: 255, members: 1 }, { id: 2, name: 'Developer', rank: 100, members: 2 }, { id: 1, name: 'Member', rank: 1, members: 1 }] }),
+      members: async () => ({ ok: true, next: null, members: [{ membership: 'm1', userId: 1, roleId: 3 }, { membership: 'm2', userId: 2, roleId: 2 }, { membership: 'm3', userId: 3, roleId: 2 }] }), requests: async () => ({ ok: true, requests: [{ id: 'r1', userId: 4 }] }), assign: async () => ({ ok: true }), answer: async () => ({ ok: true }), createExperience: async () => ({ ok: true, universeId: 1, rootPlaceId: 2 }) } };
+  registerIpc({ roblox: fakeRbx, trends, store, getWindow: () => win, scanner, settingsFile, commands: { hook: '"C:\\Kiln\\k.cmd" --kiln-hook', status: '"C:\\Kiln\\s.cmd" --kiln-statusline', gate: '"C:\\Kiln\\g.cmd" --kiln-gate' }, dataDir: path.join(os.tmpdir(), `kiln-cap-data-${process.pid}`), usageSettings: { get: () => ({ capPct: 15, dayStartHour: 4, fiveStop: 95, enforce: false, notify: true }), set() {} }, toolkit: { configDir: tkDir, homeJson: path.join(tkDir, 'none.json'), installer: fakeInstaller }, usage: fakeUsage, queue: fakeQueue, dispatchSettings: fakeDispatch, updater: { check() {}, install() {}, state: () => state } });
   win = createWindow({ show: true });
   win.setOpacity(0); // visible to Chromium (so animations run) but not to the user
   win.setSize(1280, 800);
@@ -116,6 +121,9 @@ app.whenReady().then(async () => {
     await go('#/trends'); await wait(900); await shot(`m6-trends-${t}`);
     await js(`document.querySelector('.stage').scrollTo(0, 99999)`); await wait(300); await shot(`m6-trends-bottom-${t}`);
     trends.set({ enabled: false });
+    rbxKey = false; rbxGroup = null; await go('#/group'); await wait(600); await shot(`m8-group-off-${t}`);
+    rbxKey = true; rbxGroup = 42; await go('#/'); await wait(300); await go('#/group'); await wait(900); await shot(`m8-group-${t}`);
+    await js(`document.querySelector('.stage').scrollTo(0, 99999)`); await wait(300); await shot(`m8-group-bottom-${t}`);
     await go('#/lessons'); await wait(700); await shot(`m7-lessons-${t}`);
     await go('#/toolkit'); await wait(400); await js(`[...document.querySelectorAll('.tk-row button')].find(b => b.textContent === 'Install').click()`); await shot(`m5-toolkit-dialog-${t}`);
     await js(`[...document.querySelectorAll('.dialog button')].find(b => b.textContent === 'Install').click()`); await wait(600); await shot(`m5-toolkit-error-${t}`);

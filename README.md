@@ -66,6 +66,15 @@ The Lessons tab turns your finished-task log (`logs/tasks.jsonl`) into short pro
 - The tab shows a before/after view of the last 10 tasks either side of your first accepted lesson. It does not prove cause.
 - Claude Code picks specialists by itself only loosely, so Send a task has an area picker that tells it which specialist to use.
 
+## Group
+
+The Group page manages your Roblox group with Roblox's official Open Cloud API, using **your own API key**. Create one at create.roblox.com/dashboard/credentials with the scopes `group:read`, `group:write` and `universe:write`, restricted to your group. Paste it into Kiln once.
+
+- The key is encrypted with your Windows account (Electron safeStorage) and stored only on this PC. It is never shown again or sent to the page, and Kiln refuses to store it if the PC cannot encrypt. Kiln never asks for your Roblox password or login cookie.
+- What Kiln can do: list members, roles and join requests; set a member's role; accept or decline requests; create a new experience (group-owned or owned by you) from a template place. Every change asks first and names the person and role.
+- What Roblox does not allow through any official API, so Kiln guides you instead: editing what a role can do, creating or deleting ranks, splitting revenue, and Team Create collaborators. The guides give exact steps and open the right Roblox page.
+- Requests go only to `apis.roblox.com` (plus public usernames from `users.roblox.com`). Group endpoints are marked beta by Roblox and can change.
+
 ## Trends
 
 The Trends page shows which Roblox genres and game ideas are rising. It is **off until you turn it on**. When on, Kiln asks Roblox's public chart, search and game-detail web endpoints (hosts `apis.roblox.com` and `games.roblox.com` only) at most once every 30 minutes, with no login, no cookies and no account details. It keeps 30 days of readings in Kiln's data folder, so growth numbers need about a day of readings first.

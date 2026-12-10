@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, Notification } = require('electron');
+const { app, BrowserWindow, Menu, Notification, safeStorage } = require('electron');
 const path = require('node:path');
 const os = require('node:os');
 const fs = require('node:fs');
@@ -6,6 +6,8 @@ const { createScanner } = require('./src/agents/scan');
 const { createEvents } = require('./src/hooks/events');
 const { registerScheme, serveWeb, createWindow } = require('./src/window');
 const { registerIpc } = require('./src/ipc');
+const { createKeystore } = require('./src/roblox/keystore');
+const { createApi, usernames } = require('./src/roblox/api');
 const { createTrends } = require('./src/trends/service');
 const { createReader } = require('./src/trends/fetch');
 const { createStore } = require('./src/store');
@@ -78,7 +80,12 @@ function start() {
   const trends = createTrends({ dir: dataDir, reader: createReader() });
   setInterval(() => { trends.tick().catch(() => {}); }, 5 * 60 * 1000).unref();
   trends.tick().catch(() => {});
-  registerIpc({ trends, store, updater, getWindow: () => win, scanner, usage, usageSettings, dataDir, queue, dispatchSettings, settingsFile: path.join(claudeDir, 'settings.json'), commands: launchers() });
+  const rbxFile = path.join(dataDir, 'roblox-settings.json');
+  const rbxSettings = { get: () => { try { const g = Number(JSON.parse(fs.readFileSync(rbxFile, 'utf8')).groupId); return { groupId: Number.isSafeInteger(g) && g > 0 ? g : null }; } catch { return { groupId: null }; } },
+    set: (p) => fs.writeFileSync(rbxFile, JSON.stringify({ ...rbxSettings.get(), ...p })) };
+  const rbxKeys = createKeystore({ file: path.join(dataDir, 'roblox-key.bin'), safeStorage });
+  const roblox = { keystore: rbxKeys, settings: rbxSettings, api: createApi({ keystore: rbxKeys }), usernames };
+  registerIpc({ roblox, trends, store, updater, getWindow: () => win, scanner, usage, usageSettings, dataDir, queue, dispatchSettings, settingsFile: path.join(claudeDir, 'settings.json'), commands: launchers() });
 
   app.on('second-instance', () => { if (win.isMinimized()) win.restore(); win.focus(); });
   app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) win = createWindow(); });

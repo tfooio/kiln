@@ -17,7 +17,7 @@ const { loadAreas } = require('./agents/areas');
 const path = require('node:path');
 const { readAll } = require('./usage/log');
 
-function registerIpc({ store, updater, getWindow, scanner, settingsFile, commands = {}, usage, usageSettings, dataDir, queue, dispatchSettings, trends, toolkit = {} }) {
+function registerIpc({ store, updater, getWindow, scanner, settingsFile, commands = {}, usage, usageSettings, dataDir, queue, dispatchSettings, trends, roblox, toolkit = {} }) {
   const tkState = () => readState(toolkit.configDir, toolkit.homeJson);
   const installer = toolkit.installer || createInstaller({ knownMarketplaces: () => tkState().marketplaces });
   let lastImport = new Map();
@@ -48,7 +48,7 @@ function registerIpc({ store, updater, getWindow, scanner, settingsFile, command
   };
   ipcMain.handle('data:get', () => {
     const snap = scanner ? scanner.snapshot() : [];
-    return { projects: loadAll(store.list()).map((p, index) => ({ ...p, index, lessons: lessonsSummary(index), toolkit: toolkitSummary(), trends: trendsSummary(), usage: usageView(), dispatch: dispatchView(index), agents: snap.filter((a) => a.projectIndex === index), agentHistory: scanner ? scanner.history(index) : [] })) };
+    return { projects: loadAll(store.list()).map((p, index) => ({ ...p, index, lessons: lessonsSummary(index), toolkit: toolkitSummary(), trends: trendsSummary(), rbx: roblox ? { connected: roblox.keystore.has() && Boolean(roblox.settings.get().groupId) } : null, usage: usageView(), dispatch: dispatchView(index), agents: snap.filter((a) => a.projectIndex === index), agentHistory: scanner ? scanner.history(index) : [] })) };
   });
   ipcMain.handle('hooks:status', () => ({ ...hooks.status(settingsFile), available: Boolean(hookCommand), events: hooks.EVENTS }));
   ipcMain.handle('hooks:set', (_e, on) => {
@@ -119,6 +119,27 @@ function registerIpc({ store, updater, getWindow, scanner, settingsFile, command
     const dir = projDir(index); if (!dir) return { ok: false, error: 'Unknown project.' };
     const r = L.undo(dir); if (r.ok) syncAreas(dir, [r.area]); return r;
   });
+  // Roblox group tools. The key is stored encrypted and never leaves the main process.
+  const rbxLinks = { credentials: () => 'https://create.roblox.com/dashboard/credentials', creations: () => 'https://create.roblox.com/dashboard/creations',
+    configure: (g) => `https://www.roblox.com/communities/configure?id=${g}`, group: (g) => `https://www.roblox.com/communities/${g}`, teamcreate: () => 'https://create.roblox.com/docs/projects/collaboration' };
+  ipcMain.handle('roblox:status', () => (roblox ? { available: roblox.keystore.available(), hasKey: roblox.keystore.has(), groupId: roblox.settings.get().groupId } : { unavailable: true }));
+  ipcMain.handle('roblox:set-key', (_e, key) => roblox.keystore.set(key));
+  ipcMain.handle('roblox:clear-key', () => { roblox.keystore.clear(); return { ok: true }; });
+  ipcMain.handle('roblox:set-group', (_e, id) => { const n = Number(id); if (!Number.isSafeInteger(n) || n <= 0) return { ok: false, error: 'A group id is a positive number.' }; roblox.settings.set({ groupId: n }); return { ok: true }; });
+  ipcMain.handle('roblox:overview', async () => {
+    const gid = roblox.settings.get().groupId; if (!gid) return { ok: false, error: 'Enter your group id first.' };
+    const [group, roles, members, requests] = await Promise.all([roblox.api.group(gid), roblox.api.roles(gid), roblox.api.members(gid), roblox.api.requests(gid)]);
+    if (!group.ok) return group;
+    const names = await roblox.usernames([...(members.members || []).map((m) => m.userId), ...(requests.requests || []).map((r) => r.userId)]);
+    const nm = (id) => names.get(id) || (id ? `User ${id}` : 'Unknown');
+    return { ok: true, group: group.group, roles: roles.ok ? roles.roles : [], rolesError: roles.ok ? null : roles.error,
+      members: members.ok ? members.members.map((m) => ({ ...m, name: nm(m.userId) })) : [], membersError: members.ok ? null : members.error, moreMembers: Boolean(members.next),
+      requests: requests.ok ? requests.requests.map((r) => ({ ...r, name: nm(r.userId) })) : [], requestsError: requests.ok ? null : requests.error };
+  });
+  ipcMain.handle('roblox:assign', (_e, membership, role, on) => roblox.api.assign(roblox.settings.get().groupId, String(membership), role, Boolean(on)).catch(() => ({ ok: false, error: 'Invalid request.' })));
+  ipcMain.handle('roblox:answer', (_e, request, accept) => roblox.api.answer(roblox.settings.get().groupId, String(request), Boolean(accept)).catch(() => ({ ok: false, error: 'Invalid request.' })));
+  ipcMain.handle('roblox:create', (_e, opts) => { const o = opts || {}; return roblox.api.createExperience({ templatePlaceId: o.template, groupId: o.owner === 'group' ? roblox.settings.get().groupId : undefined, publish: o.publish === true }).catch(() => ({ ok: false, error: 'Check the template place id (a positive number) and the group id.' })); });
+  ipcMain.handle('roblox:open', (_e, which) => { const f = rbxLinks[which]; const gid = roblox.settings.get().groupId; if (!f || (f.length && !gid)) return false; shell.openExternal(f(gid)); return true; });
   ipcMain.handle('trends:get', () => (trends ? trends.view() : { enabled: false, unavailable: true }));
   ipcMain.handle('trends:enable', async (_e, on) => { trends.set({ enabled: Boolean(on) }); if (on) await trends.refreshNow(); return trends.view(); });
   ipcMain.handle('trends:refresh', async () => { await trends.refreshNow(); return trends.view(); });

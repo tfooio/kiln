@@ -26,6 +26,10 @@ Kiln on your PC is the build from the last session (v0.1.9, unpublished). Nothin
 13. Usage: after sending any task from Kiln, the Usage page should show fresh 5-hour and weekly numbers, even without the status-line option.
 14. Collector (optional): in `collector/`, follow its README with your own Cloudflare login (`npx wrangler login`), then put the URL and token under Trends > Always-on collector and press Save and sync. Untested: whether Roblox answers Cloudflare servers.
 
+## Group (new)
+15. Group page: follow the three steps on it (create an API key with group:read, group:write, universe:write for your group; paste it; enter your group id). You should see members, roles and join requests. Try Set role on a test account and check it on roblox.com, then set it back. This is the first time the code talks to the real Roblox group API, so tell me any error text.
+16. Create experience: try it with a baseplate template place id, owned by you, not published, then delete it from your creations page if you do not want it.
+
 ## Things that need your decision
 - 0.2.0 is released. Later changes are committed but not released.
 - Whether `.workbench/areas.json` should be created for your real game (I can draft one from its folders).

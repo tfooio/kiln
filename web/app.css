@@ -271,3 +271,6 @@ button.card:active { transform: scale(.985); }
 .tr-game:first-child { border-top: 0; }
 .tr-gmain { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tr-in { flex: 1; min-width: 0; width: auto; }
+.grp-steps { margin: 6px 0 10px; padding-left: 20px; }
+.grp-guide { padding: 12px 0; border-top: 1px solid var(--line); }
+.num-in { width: 140px; }
