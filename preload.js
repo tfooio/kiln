@@ -26,6 +26,7 @@ contextBridge.exposeInMainWorld('workbench', {
   notifyTest: () => ipcRenderer.invoke('notify:test'),
   notifyClear: () => ipcRenderer.invoke('notify:clear'),
   studioCheck: (index) => ipcRenderer.invoke('studio:check', index),
+  studioImport: () => ipcRenderer.invoke('studio:import'),
   studioOpen: (which) => ipcRenderer.invoke('studio:open', String(which)),
   teamGet: () => ipcRenderer.invoke('team:get'),
   teamSet: (patch) => ipcRenderer.invoke('team:set', patch),

@@ -31,3 +31,12 @@ test('studio check: rojo found on PATH; a tool file that does not list rojo is n
   const home = tmp(); const la = tmp(); const bin = tmp(); const proj = path.join(home, 'g'); w(path.join(bin, 'rojo.exe')); w(path.join(proj, 'aftman.toml'), '[tools]\nstylua = "x"');
   const r = check({ home, localAppData: la, projectDir: proj, pathDirs: [bin] }); assert.equal(r.rojo, true); assert.equal(r.rojoPinned, false);
 });
+
+test('plugin import: copies real model files, skips duplicates, fakes, odd names and oversize; never overwrites', () => {
+  const { copyPlugins } = createRequire(import.meta.url)('../src/studio/import.js');
+  const src = tmp(); const dest = path.join(tmp(), 'Plugins');
+  w(path.join(src, 'Good.rbxm'), '<roblox!\x89\xff\r\n\x1a\n'); w(path.join(src, 'Xml.rbxmx'), '<roblox xmlns="x">'); w(path.join(src, 'fake.rbxm'), 'MZ not a model'); w(path.join(src, 'run.exe'), '<roblox!'); w(path.join(src, 'Dup.rbxm'), '<roblox!'); w(path.join(dest, 'Dup.rbxm'), 'mine');
+  const r = copyPlugins({ files: ['Good.rbxm', 'Xml.rbxmx', 'fake.rbxm', 'run.exe', 'Dup.rbxm', 'missing.rbxm'].map((f) => path.join(src, f)), destDir: dest });
+  assert.deepEqual(r.copied.sort(), ['Good.rbxm', 'Xml.rbxmx']); assert.deepEqual(r.skipped.map((s) => s.name).sort(), ['Dup.rbxm', 'fake.rbxm', 'missing.rbxm', 'run.exe']);
+  assert.equal(fs.readFileSync(path.join(dest, 'Dup.rbxm'), 'utf8'), 'mine');
+});

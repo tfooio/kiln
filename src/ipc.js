@@ -7,6 +7,7 @@ const { catalog, byId, buildPack, readPack } = require('./toolkit/pack');
 const { readState, statusOf } = require('./toolkit/state');
 const { createInstaller } = require('./toolkit/install');
 const { check: studioCheck } = require('./studio/check');
+const { copyPlugins } = require('./studio/import');
 const { findClaude } = require('./dispatch/run');
 const L = require('./learn/lessons');
 const AF = require('./learn/agents-file');
@@ -166,6 +167,12 @@ function registerIpc({ store, updater, getWindow, scanner, settingsFile, command
   // Only a numeric place id is accepted; the URL is built here, never taken from the page.
   ipcMain.handle('trends:open', (_e, place) => { if (!Number.isSafeInteger(place) || place <= 0) return false; shell.openExternal(`https://www.roblox.com/games/${place}`); return true; });
   ipcMain.handle('studio:check', (_e, index) => { const p = store.list()[index]; const la = process.env.LOCALAPPDATA || ''; return studioCheck({ home: os.homedir(), localAppData: la, projectDir: typeof p === 'string' ? p : p?.path, pathDirs: String(process.env.PATH || '').split(path.delimiter).filter(Boolean) }); });
+  ipcMain.handle('studio:import', async () => {
+    const la = process.env.LOCALAPPDATA; if (!la) return { ok: false, error: 'Could not find your Roblox folder.' };
+    const r = await dialog.showOpenDialog(getWindow?.() || undefined, { title: 'Choose Studio plugin files', properties: ['openFile', 'multiSelections'], filters: [{ name: 'Studio plugins', extensions: ['rbxm', 'rbxmx'] }] });
+    if (r.canceled || !r.filePaths.length) return { ok: true, copied: [], skipped: [] };
+    return { ok: true, ...copyPlugins({ files: r.filePaths.slice(0, 20), destDir: path.join(la, 'Roblox', 'Plugins') }) };
+  });
   const studioLinks = { mcpdocs: 'https://create.roblox.com/docs/studio/mcp', rojo: 'https://rojo.space/docs/v7/getting-started/installation/', rokit: 'https://github.com/rojo-rbx/rokit/releases/latest' };
   ipcMain.handle('studio:open', (_e, which) => { if (which === 'plugins') { const d = path.join(process.env.LOCALAPPDATA || '', 'Roblox', 'Plugins'); if (!process.env.LOCALAPPDATA) return false; shell.openPath(d); return true; } const u = studioLinks[which]; if (!u) return false; shell.openExternal(u); return true; });
   ipcMain.handle('toolkit:get', () => {

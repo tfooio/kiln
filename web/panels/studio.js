@@ -1,7 +1,9 @@
 import { h } from '../lib/dom.js';
+import { confirmDialog } from '../lib/dialog.js';
 
 const wb = () => window.workbench;
 const refresh = () => window.dispatchEvent(new Event('kiln:refresh'));
+let importMsg = '';
 let res = null; let forIndex = -1; let loading = false; let copied = '';
 
 async function load(index, done) {
@@ -45,7 +47,11 @@ function detail(project) {
     h('div', { class: 'panel set' }, h('h3', { class: 'set-title' }, 'Studio plugins for Claude'),
       h('p', { class: 'dim' }, 'These Studio plugins let Claude drive tools inside Studio (Edit mode) through the Studio MCP. Kiln only detects them in your plugins folder; it never downloads or bundles them. Install each from its creator, using the MCP-enabled build, and treat them as third-party code you have not audited.'),
       ...PLUGINS.map(plug),
-      h('div', { class: 'set-actions' }, h('button', { class: 'btn', type: 'button', onclick: () => wb().studioOpen('plugins') }, 'Open plugins folder')),
+      h('div', { class: 'set-actions' }, h('button', { class: 'btn', type: 'button', onclick: async () => {
+        if (!(await confirmDialog({ title: 'Add plugin files to Studio?', yes: 'Choose files', body: [h('p', {}, 'You pick .rbxm or .rbxmx files, and Kiln copies them into your Studio plugins folder. Plugins run code inside Studio, so only add files from someone you trust. Kiln never overwrites a plugin you already have.')] }))) return;
+        const r = await wb().studioImport(); importMsg = !r.ok ? r.error : `${r.copied.length ? `Added ${r.copied.join(', ')}. Restart Studio to load ${r.copied.length > 1 ? 'them' : 'it'}.` : 'Nothing added.'}${r.skipped.length ? ` Skipped: ${r.skipped.map((x) => `${x.name} (${x.why})`).join(', ')}.` : ''}`;
+        res = null; refresh(); } }, 'Add plugin files...'),
+        h('button', { class: 'btn', type: 'button', onclick: () => wb().studioOpen('plugins') }, 'Open plugins folder'), importMsg && h('span', { class: 'dim' }, importMsg)),
       h('p', { class: 'dim' }, 'Ground rules that keep this safe: Claude works in Edit mode only, and anything that publishes an animation or asset, or spends Robux, needs your approval. Effects and animations made inside Studio are not in your Rojo files until exported or recreated in code. Tell Claude to ask each plugin for "help" first; it lists what that plugin can do.')));
 }
 
