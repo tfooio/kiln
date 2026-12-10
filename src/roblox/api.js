@@ -2,7 +2,7 @@
 const HOST = 'apis.roblox.com';
 const id = (v) => { const n = Number(v); if (!Number.isSafeInteger(n) || n <= 0) throw new Error('bad id'); return n; };
 const last = (p) => String(p ?? '').split('/').pop();
-const fail = (status) => ({ ok: false, status, error: status === 401 ? 'Roblox did not accept the API key.' : status === 403 ? 'The key lacks permission for this. Check its scopes and that it is allowed on this group.' : status === 404 ? 'Roblox could not find that.' : status === 429 ? 'Roblox says too many requests. Wait a minute.' : `Roblox answered with an error (${status}).` });
+const fail = (status, detail = '') => ({ ok: false, status, error: (status === 401 ? 'Roblox did not accept the API key.' : status === 403 ? 'The key lacks permission for this. Check its scopes and that it is allowed on this group.' : status === 404 ? 'Roblox could not find that.' : status === 429 ? 'Roblox says too many requests. Wait a minute.' : `Roblox answered with an error (${status}).`) + (detail ? ` Roblox says: ${detail}` : '') });
 
 function createApi({ keystore, fetchImpl = globalThis.fetch }) {
   async function call(method, pathAndQuery, body) {
@@ -10,7 +10,11 @@ function createApi({ keystore, fetchImpl = globalThis.fetch }) {
     try {
       const res = await fetchImpl(`https://${HOST}${pathAndQuery}`, { method, headers: { 'x-api-key': key, accept: 'application/json', ...(body !== undefined ? { 'content-type': 'application/json' } : {}) },
         body: body !== undefined ? JSON.stringify(body) : undefined, credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(15000) });
-      if (!res.ok) return fail(res.status);
+      if (!res.ok) { // Roblox's own reason (e.g. which scope is missing) is what makes a 403 fixable; strip anything that looks like the key
+        let detail = ''; try { const b = await res.json(); detail = String(b?.message || b?.error || b?.code || '').replace(/\s+/g, ' ').slice(0, 200); } catch { /* no body */ }
+        if (detail.includes(key)) detail = '';
+        return fail(res.status, detail);
+      }
       let data = null; try { data = await res.json(); } catch { /* empty body */ }
       return { ok: true, data };
     } catch { return { ok: false, error: 'Could not reach Roblox.' }; }

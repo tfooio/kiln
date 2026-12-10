@@ -66,6 +66,12 @@ test('api: errors are plain, mapped by status, and never contain the key', async
   const net = await createApi({ keystore: rig(() => json({})).ks, fetchImpl: async () => { throw new Error(KEY); } }).group(1); assert.ok(!JSON.stringify(net).includes(KEY));
 });
 
+test('api: a 403 shows Roblox\'s own reason on every status, trimmed, and never the key', async () => {
+  const r = await rig(() => json({ message: 'Insufficient scope for this resource.' }, 403)).api.group(1); assert.match(r.error, /lacks permission.*Roblox says: Insufficient scope/);
+  const long = await rig(() => json({ message: 'x'.repeat(900) }, 404)).api.group(1); assert.ok(long.error.length < 400); assert.match(long.error, /^Roblox could not find that\. Roblox says: x/);
+  const none = await rig(() => ({ ok: false, status: 403, json: async () => { throw new Error('no body'); } })).api.group(1); assert.ok(!/Roblox says/.test(none.error));
+});
+
 test('usernames: batches ids, skips junk, fails soft', async () => {
   let body; const f = async (u, o) => { body = JSON.parse(o.body); return json({ data: [{ id: 5, name: 'Alice' }, { id: 'x', name: 'bad' }] }); };
   const m = await usernames([5, 5, -1, 'a', 6], f); assert.deepEqual(body.userIds, [5, 6]); assert.equal(m.get(5), 'Alice'); assert.equal(m.size, 1);
