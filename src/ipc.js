@@ -17,7 +17,7 @@ const { loadAreas } = require('./agents/areas');
 const path = require('node:path');
 const { readAll } = require('./usage/log');
 
-function registerIpc({ store, updater, getWindow, scanner, settingsFile, commands = {}, usage, usageSettings, dataDir, queue, dispatchSettings, trends, roblox, toolkit = {} }) {
+function registerIpc({ store, updater, getWindow, scanner, settingsFile, commands = {}, usage, usageSettings, dataDir, queue, dispatchSettings, trends, roblox, team, toolkit = {} }) {
   const tkState = () => readState(toolkit.configDir, toolkit.homeJson);
   const installer = toolkit.installer || createInstaller({ knownMarketplaces: () => tkState().marketplaces });
   let lastImport = new Map();
@@ -48,7 +48,7 @@ function registerIpc({ store, updater, getWindow, scanner, settingsFile, command
   };
   ipcMain.handle('data:get', () => {
     const snap = scanner ? scanner.snapshot() : [];
-    return { projects: loadAll(store.list()).map((p, index) => ({ ...p, index, lessons: lessonsSummary(index), toolkit: toolkitSummary(), trends: trendsSummary(), rbx: roblox ? { connected: roblox.keystore.has() && Boolean(roblox.settings.get().groupId) } : null, usage: usageView(), dispatch: dispatchView(index), agents: snap.filter((a) => a.projectIndex === index), agentHistory: scanner ? scanner.history(index) : [] })) };
+    return { projects: loadAll(store.list()).map((p, index) => ({ ...p, index, lessons: lessonsSummary(index), toolkit: toolkitSummary(), trends: trendsSummary(), team: team ? (() => { const v = team.view(); return { joined: v.joined, members: v.members.length, online: v.members.filter((m) => m.online).length }; })() : null, rbx: roblox ? { connected: roblox.keystore.has() && Boolean(roblox.settings.get().groupId) } : null, usage: usageView(), dispatch: dispatchView(index), agents: snap.filter((a) => a.projectIndex === index), agentHistory: scanner ? scanner.history(index) : [] })) };
   });
   ipcMain.handle('hooks:status', () => ({ ...hooks.status(settingsFile), available: Boolean(hookCommand), events: hooks.EVENTS }));
   ipcMain.handle('hooks:set', (_e, on) => {
@@ -119,6 +119,15 @@ function registerIpc({ store, updater, getWindow, scanner, settingsFile, command
     const dir = projDir(index); if (!dir) return { ok: false, error: 'Unknown project.' };
     const r = L.undo(dir); if (r.ok) syncAreas(dir, [r.area]); return r;
   });
+  ipcMain.handle('team:get', () => (team ? team.view() : { unavailable: true }));
+  ipcMain.handle('team:set', (_e, patch) => team.configure(patch || {}));
+  ipcMain.handle('team:join', async (_e, code) => { const r = await team.join(code); if (r.ok) await team.tick(); return r; });
+  ipcMain.handle('team:sharing', (_e, on) => team.setSharing(on));
+  ipcMain.handle('team:owner-token', (_e, key) => team.setOwnerToken(key));
+  ipcMain.handle('team:invite', () => team.invite());
+  ipcMain.handle('team:remove', (_e, id) => team.remove(id));
+  ipcMain.handle('team:leave', () => team.leave());
+  ipcMain.handle('team:refresh', async () => { await team.tick(); return team.view(); });
   // Roblox group tools. The key is stored encrypted and never leaves the main process.
   const rbxLinks = { credentials: () => 'https://create.roblox.com/dashboard/credentials', creations: () => 'https://create.roblox.com/dashboard/creations',
     configure: (g) => `https://www.roblox.com/communities/configure?id=${g}`, group: (g) => `https://www.roblox.com/communities/${g}`, teamcreate: () => 'https://create.roblox.com/docs/projects/collaboration' };

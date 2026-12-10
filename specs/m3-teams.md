@@ -1,4 +1,4 @@
-# Spec: M3 Teams (draft, not built)
+# Spec: M3 Teams (built, not deployed)
 
 ## Goal
 Friends who make a game together see each other's live agents, usage and task results in Kiln, without sharing accounts or game files. Git still carries the game; Kiln carries status.
@@ -27,3 +27,8 @@ Chat, file sync, task hand-off between people, shared usage totals, accounts or 
 
 ## Needs from you
 Cloudflare login to deploy the relay, and a yes on the sharing defaults above.
+
+## Amendments during build
+- Built with KV (no Durable Objects): `relay/worker.js`, `src/team/{status,client}.js`, IPC, Team tab. 4 tests run the client against the real Worker code with a fake KV, including single-use invites, removal and sanitising.
+- Only name, area, state, model and kind are shared (tokens and metrics are not, simpler than the draft's "metrics" level). Needs your Cloudflare login to deploy; nothing was deployed.
+- Not built: rate limiting, and combined usage glance (each person's limits stay private).

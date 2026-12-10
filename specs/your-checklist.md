@@ -30,6 +30,9 @@ Kiln on your PC is the build from the last session (v0.1.9, unpublished). Nothin
 15. Group page: follow the three steps on it (create an API key with group:read, group:write, universe:write for your group; paste it; enter your group id). You should see members, roles and join requests. Try Set role on a test account and check it on roblox.com, then set it back. This is the first time the code talks to the real Roblox group API, so tell me any error text.
 16. Create experience: try it with a baseplate template place id, owned by you, not published, then delete it from your creations page if you do not want it.
 
+## Team (new, needs a friend and a deployed relay)
+17. Follow `relay/README.md` to deploy, then Team tab: save the owner token, press New invite code, and have a friend join with the URL and code. Turn on sharing on both PCs and check each sees the other's agents.
+
 ## Things that need your decision
 - 0.2.0 is released. Later changes are committed but not released.
 - Whether `.workbench/areas.json` should be created for your real game (I can draft one from its folders).

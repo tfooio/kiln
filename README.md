@@ -66,6 +66,14 @@ The Lessons tab turns your finished-task log (`logs/tasks.jsonl`) into short pro
 - The tab shows a before/after view of the last 10 tasks either side of your first accepted lesson. It does not prove cause.
 - Claude Code picks specialists by itself only loosely, so Send a task has an area picker that tells it which specialist to use.
 
+## Team
+
+The Team page lets friends see each other's agents. It needs a small relay: one person deploys the free Cloudflare Worker in `relay/` (see its README), sends friends its URL, and creates one-time invite codes (valid 10 minutes). Nothing is sent until you join **and** turn sharing on.
+
+- Shared: agent name, area, working/idle/done and model, plus your display name. Never shared: prompts, tasks, files, paths, tokens, usage or account ids. The relay keeps status for 5 minutes.
+- Your member token is encrypted on this PC (Windows account encryption). Leaving removes your data from the relay; the owner can remove a member, which voids their token.
+- Limits: 20 members, no built-in rate limiting; keep the relay URL private.
+
 ## Group
 
 The Group page manages your Roblox group with Roblox's official Open Cloud API, using **your own API key**. Create one at create.roblox.com/dashboard/credentials with the scopes `group:read`, `group:write` and `universe:write`, restricted to your group. Paste it into Kiln once.

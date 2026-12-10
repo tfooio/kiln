@@ -71,7 +71,11 @@ app.whenReady().then(async () => {
     usernames: async () => new Map([[1, 'BuilderOne'], [2, 'ScripterTwo'], [3, 'ArtistThree'], [4, 'NewPlayer']]),
     api: { group: async () => ({ ok: true, group: { id: 42, name: 'Sample Studio', members: 4, owner: 'users/1', locked: false } }), roles: async () => ({ ok: true, roles: [{ id: 3, name: 'Owner', rank: 255, members: 1 }, { id: 2, name: 'Developer', rank: 100, members: 2 }, { id: 1, name: 'Member', rank: 1, members: 1 }] }),
       members: async () => ({ ok: true, next: null, members: [{ membership: 'm1', userId: 1, roleId: 3 }, { membership: 'm2', userId: 2, roleId: 2 }, { membership: 'm3', userId: 3, roleId: 2 }] }), requests: async () => ({ ok: true, requests: [{ id: 'r1', userId: 4 }] }), assign: async () => ({ ok: true }), answer: async () => ({ ok: true }), createExperience: async () => ({ ok: true, universeId: 1, rootPlaceId: 2 }) } };
-  registerIpc({ roblox: fakeRbx, trends, store, getWindow: () => win, scanner, settingsFile, commands: { hook: '"C:\\Kiln\\k.cmd" --kiln-hook', status: '"C:\\Kiln\\s.cmd" --kiln-statusline', gate: '"C:\\Kiln\\g.cmd" --kiln-gate' }, dataDir: path.join(os.tmpdir(), `kiln-cap-data-${process.pid}`), usageSettings: { get: () => ({ capPct: 15, dayStartHour: 4, fiveStop: 95, enforce: false, notify: true }), set() {} }, toolkit: { configDir: tkDir, homeJson: path.join(tkDir, 'none.json'), installer: fakeInstaller }, usage: fakeUsage, queue: fakeQueue, dispatchSettings: fakeDispatch, updater: { check() {}, install() {}, state: () => state } });
+  let teamJoined = false;
+  const fakeTeam = { view: () => ({ url: 'https://kiln-team-relay.example.workers.dev', name: 'You', sharing: true, joined: teamJoined, isOwner: true, at: Date.now(), error: '', members: teamJoined ? [
+    { id: 'a', name: 'You', self: true, online: true, updated: Date.now() - 20000, agents: [{ name: 'UI Agent', area: 'UI', status: 'working', model: 'sonnet', kind: 'subagent' }] },
+    { id: 'b', name: 'Friend', self: false, online: true, updated: Date.now() - 50000, agents: [{ name: 'Data Agent', area: 'Data', status: 'idle', model: 'haiku', kind: 'main' }, { name: 'Models Agent', area: 'Models', status: 'working', model: 'sonnet', kind: 'subagent' }] }] : [] }) };
+  registerIpc({ team: fakeTeam, roblox: fakeRbx, trends, store, getWindow: () => win, scanner, settingsFile, commands: { hook: '"C:\\Kiln\\k.cmd" --kiln-hook', status: '"C:\\Kiln\\s.cmd" --kiln-statusline', gate: '"C:\\Kiln\\g.cmd" --kiln-gate' }, dataDir: path.join(os.tmpdir(), `kiln-cap-data-${process.pid}`), usageSettings: { get: () => ({ capPct: 15, dayStartHour: 4, fiveStop: 95, enforce: false, notify: true }), set() {} }, toolkit: { configDir: tkDir, homeJson: path.join(tkDir, 'none.json'), installer: fakeInstaller }, usage: fakeUsage, queue: fakeQueue, dispatchSettings: fakeDispatch, updater: { check() {}, install() {}, state: () => state } });
   win = createWindow({ show: true });
   win.setOpacity(0); // visible to Chromium (so animations run) but not to the user
   win.setSize(1280, 800);
@@ -124,6 +128,7 @@ app.whenReady().then(async () => {
     rbxKey = false; rbxGroup = null; await go('#/group'); await wait(600); await shot(`m8-group-off-${t}`);
     rbxKey = true; rbxGroup = 42; await go('#/'); await wait(300); await go('#/group'); await wait(900); await shot(`m8-group-${t}`);
     await js(`document.querySelector('.stage').scrollTo(0, 99999)`); await wait(300); await shot(`m8-group-bottom-${t}`);
+    await go('#/team'); await wait(500); await shot(`m9-team-off-${t}`); teamJoined = true; await go('#/'); await wait(300); await go('#/team'); await wait(800); await shot(`m9-team-${t}`); teamJoined = false;
     await go('#/lessons'); await wait(700); await shot(`m7-lessons-${t}`);
     await go('#/toolkit'); await wait(400); await js(`[...document.querySelectorAll('.tk-row button')].find(b => b.textContent === 'Install').click()`); await shot(`m5-toolkit-dialog-${t}`);
     await js(`[...document.querySelectorAll('.dialog button')].find(b => b.textContent === 'Install').click()`); await wait(600); await shot(`m5-toolkit-error-${t}`);

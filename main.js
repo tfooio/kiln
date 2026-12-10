@@ -7,6 +7,7 @@ const { createEvents } = require('./src/hooks/events');
 const { registerScheme, serveWeb, createWindow } = require('./src/window');
 const { registerIpc } = require('./src/ipc');
 const { createKeystore } = require('./src/roblox/keystore');
+const { createTeam } = require('./src/team/client');
 const { createApi, usernames } = require('./src/roblox/api');
 const { createTrends } = require('./src/trends/service');
 const { createReader } = require('./src/trends/fetch');
@@ -85,7 +86,9 @@ function start() {
     set: (p) => fs.writeFileSync(rbxFile, JSON.stringify({ ...rbxSettings.get(), ...p })) };
   const rbxKeys = createKeystore({ file: path.join(dataDir, 'roblox-key.bin'), safeStorage });
   const roblox = { keystore: rbxKeys, settings: rbxSettings, api: createApi({ keystore: rbxKeys }), usernames };
-  registerIpc({ roblox, trends, store, updater, getWindow: () => win, scanner, usage, usageSettings, dataDir, queue, dispatchSettings, settingsFile: path.join(claudeDir, 'settings.json'), commands: launchers() });
+  const team = createTeam({ dir: dataDir, memberKeys: createKeystore({ file: path.join(dataDir, 'team-token.bin'), safeStorage }), ownerKeys: createKeystore({ file: path.join(dataDir, 'team-owner.bin'), safeStorage }), getAgents: () => scanner.snapshot() });
+  setInterval(() => { team.tick().catch(() => {}); }, 30000).unref();
+  registerIpc({ team, roblox, trends, store, updater, getWindow: () => win, scanner, usage, usageSettings, dataDir, queue, dispatchSettings, settingsFile: path.join(claudeDir, 'settings.json'), commands: launchers() });
 
   app.on('second-instance', () => { if (win.isMinimized()) win.restore(); win.focus(); });
   app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) win = createWindow(); });
