@@ -1,6 +1,6 @@
 # Your checklist (things only you can check)
 
-Kiln on your PC is the build from the last session (v0.1.9, unpublished). Nothing is committed, pushed or released.
+Latest release: v0.2.4 (tfooio/kiln). Install it first (run the installer; SmartScreen: More info, Run anyway). Items 1 to 17 were written earlier; items 18 to 24 are new.
 
 ## Quick checks (10 minutes)
 1. **Look and feel.** Open Kiln. Is the Claude theme close enough? Settings > Appearance lets you switch Theme and Mode. Note anything that looks off.
@@ -33,7 +33,17 @@ Kiln on your PC is the build from the last session (v0.1.9, unpublished). Nothin
 ## Team (new, needs a friend and a deployed relay)
 17. Follow `relay/README.md` to deploy, then Team tab: save the owner token, press New invite code, and have a friend join with the URL and code. Turn on sharing on both PCs and check each sees the other's agents.
 
+## Studio, notifications, Discord bot (new)
+18. Studio tab: see which of the 6 steps show Ready for your game. Anything wrong or confusing, tell me. Try Add plugin files... on a copy of one plugin file (it must skip a duplicate and never overwrite).
+19. Plugin files for friends: check each plugin's license, put the four files in a folder, send it to them yourself. Tell me where each came from so I can add links.
+20. Notifications: create a Discord channel webhook, paste it under Team > Discord notifications, press Send test, then send a small task from Kiln and check the channel gets one line.
+21. Money Farm: `/setup apply` and Confirm (tidies tags to New, Exploring... with colored emojis). Then `/idea new`, `/idea status`, `/idea area`, `/idea list`, `/idea archive` inside a thread. Check capitalization and layout. If commands are missing, press Save on the Interactions Endpoint URL in the Discord developer portal.
+22. The Monday digest posts at 15:00 UTC to the ideas forum (first one: next Monday). Check it reads well.
+23. Decide: publish the Discord bot repo to GitHub (it is local only), and add game area tags to the ideas forum.
+24. Friends' first install tonight: watch for anything that confuses them (SmartScreen, adding a project folder, the Studio steps) and tell me.
+
 ## Things that need your decision
-- 0.2.0 is released. Later changes are committed but not released.
+- Everything up to 0.2.4 is released.
 - Whether `.workbench/areas.json` should be created for your real game (I can draft one from its folders).
-- M3 Teams (sharing agents across friends) and the Discord bot are the next big pieces.
+- Deploy the Team relay and Trends collector (needs `npx wrangler login` once, then I can do the rest).
+- Not built yet: bot admin log channel, Kiln events posted by the bot, remote control from Discord.
