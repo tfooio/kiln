@@ -31,7 +31,7 @@ function connect() {
   return h('div', { class: 'panel set' }, h('h3', { class: 'set-title' }, status?.hasKey ? 'Connected' : 'Connect your Roblox account'),
     !status?.available && h('p', { class: 'set-status', 'data-status': 'error' }, 'This PC cannot encrypt the key, so Kiln will not store it.'),
     !status?.hasKey && steps('Open the Roblox credentials page and create an API key (Open Cloud). Choose a name like "Kiln".',
-      'Add the scopes group:read, group:write and universe:write, and under Access Permissions choose your group (and your own experiences if you want to create them).',
+      'Under Access Permissions, open "Select API System" and search for "group" (just the word, no colon). Add it and tick the operations that read roles and members and manage join requests and roles. To let Kiln create experiences, also add the experience (universe) system with write access. Roblox\'s docs call these scopes group:read, group:write and universe:write, but the menu labels may differ.',
       'Copy the key once, paste it below, and enter your group id (the number in your group page address).'),
     h('div', { class: 'set-actions' }, open('credentials', 'Open credentials page'), open('group', 'Open my group page')),
     h('div', { class: 'set-actions' }, key, gid),
