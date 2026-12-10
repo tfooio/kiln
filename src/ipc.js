@@ -17,7 +17,7 @@ const { loadAreas } = require('./agents/areas');
 const path = require('node:path');
 const { readAll } = require('./usage/log');
 
-function registerIpc({ store, updater, getWindow, scanner, settingsFile, commands = {}, usage, usageSettings, dataDir, queue, dispatchSettings, trends, roblox, team, toolkit = {} }) {
+function registerIpc({ store, updater, getWindow, scanner, settingsFile, commands = {}, usage, usageSettings, dataDir, queue, dispatchSettings, trends, roblox, team, notifier, toolkit = {} }) {
   const tkState = () => readState(toolkit.configDir, toolkit.homeJson);
   const installer = toolkit.installer || createInstaller({ knownMarketplaces: () => tkState().marketplaces });
   let lastImport = new Map();
@@ -119,6 +119,11 @@ function registerIpc({ store, updater, getWindow, scanner, settingsFile, command
     const dir = projDir(index); if (!dir) return { ok: false, error: 'Unknown project.' };
     const r = L.undo(dir); if (r.ok) syncAreas(dir, [r.area]); return r;
   });
+  ipcMain.handle('notify:get', () => (notifier ? notifier.view() : { unavailable: true }));
+  ipcMain.handle('notify:set-url', (_e, key) => notifier.setUrl(key));
+  ipcMain.handle('notify:enable', (_e, on) => notifier.setEnabled(on));
+  ipcMain.handle('notify:test', () => notifier.test());
+  ipcMain.handle('notify:clear', () => notifier.clear());
   ipcMain.handle('team:get', () => (team ? team.view() : { unavailable: true }));
   ipcMain.handle('team:set', (_e, patch) => team.configure(patch || {}));
   ipcMain.handle('team:join', async (_e, code) => { const r = await team.join(code); if (r.ok) await team.tick(); return r; });

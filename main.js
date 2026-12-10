@@ -8,6 +8,7 @@ const { registerScheme, serveWeb, createWindow } = require('./src/window');
 const { registerIpc } = require('./src/ipc');
 const { createKeystore } = require('./src/roblox/keystore');
 const { createTeam } = require('./src/team/client');
+const { createNotifier } = require('./src/notify/discord');
 const { createApi, usernames } = require('./src/roblox/api');
 const { createTrends } = require('./src/trends/service');
 const { createReader } = require('./src/trends/fetch');
@@ -66,9 +67,11 @@ function start() {
     notify: (title, body) => { try { if (Notification.isSupported()) new Notification({ title, body }).show(); } catch { /* notifications are best effort */ } } });
   usage.tick();
   setInterval(() => { try { usage.tick(); } catch { /* keep the app alive */ } }, 5000).unref();
+  const notifier = createNotifier({ dir: dataDir, keystore: createKeystore({ file: path.join(dataDir, 'notify-webhook.bin'), safeStorage }) });
   const dispatchSettings = createDispatchSettings(path.join(dataDir, 'dispatch-settings.json'));
   const queue = createQueue({ file: path.join(dataDir, 'queue.json'), limit: () => 2, canStart: () => !usage.state().capped,
     projectDir: (i) => store.list()[i] || null, claude: () => ({ bin: findClaude() }),
+    onTask: (t) => { const w = { done: 'finished', failed: 'failed', 'needs-input': 'needs input', cancelled: null, interrupted: null }[t.status]; if (w) notifier.send(`${t.name || 'A task'} ${w} (${t.model}, ${t.mode === 'edit' ? 'edit' : 'plan'}).`); },
     onLimits: (payload) => { const rd = readingFrom(payload); if (rd) appendReading(path.join(dataDir, 'usage.jsonl'), rd); },
     onFinish: (t, r) => {
       if (t.purpose !== 'retro') return;
@@ -88,7 +91,7 @@ function start() {
   const roblox = { keystore: rbxKeys, settings: rbxSettings, api: createApi({ keystore: rbxKeys }), usernames };
   const team = createTeam({ dir: dataDir, memberKeys: createKeystore({ file: path.join(dataDir, 'team-token.bin'), safeStorage }), ownerKeys: createKeystore({ file: path.join(dataDir, 'team-owner.bin'), safeStorage }), getAgents: () => scanner.snapshot() });
   setInterval(() => { team.tick().catch(() => {}); }, 30000).unref();
-  registerIpc({ team, roblox, trends, store, updater, getWindow: () => win, scanner, usage, usageSettings, dataDir, queue, dispatchSettings, settingsFile: path.join(claudeDir, 'settings.json'), commands: launchers() });
+  registerIpc({ notifier, team, roblox, trends, store, updater, getWindow: () => win, scanner, usage, usageSettings, dataDir, queue, dispatchSettings, settingsFile: path.join(claudeDir, 'settings.json'), commands: launchers() });
 
   app.on('second-instance', () => { if (win.isMinimized()) win.restore(); win.focus(); });
   app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) win = createWindow(); });
