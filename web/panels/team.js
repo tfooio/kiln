@@ -24,7 +24,7 @@ function setup(d) {
     h('div', { class: 'set-actions' }, url, name), h('div', { class: 'set-actions' }, code,
       h('button', { class: 'btn primary', type: 'button', disabled: busy, onclick: () => act(async () => { await wb().teamSet({ url: url.value, name: name.value }); return wb().teamJoin(code.value); }, 'Joined.') }, 'Join')),
     h('div', { class: 'set-actions' }, owner, h('button', { class: 'btn', type: 'button', disabled: busy, onclick: () => act(async () => { await wb().teamSet({ url: url.value, name: name.value }); return owner.value ? wb().teamOwnerToken(owner.value) : { ok: true }; }, 'Saved.') }, 'Save owner token')),
-    msg && h('p', { class: 'dim' }, msg), err && h('p', { class: 'set-status', 'data-status': 'error' }, err));
+    msg && h('p', { class: 'set-status', 'data-status': 'good' }, msg), err && h('p', { class: 'set-status', 'data-status': 'error' }, err));
 }
 
 function members(d) {
@@ -39,17 +39,17 @@ function members(d) {
       d.isOwner && !m.self && h('div', { class: 'set-actions' }, h('button', { class: 'btn', type: 'button', onclick: async () => { if (await confirmDialog({ title: `Remove ${m.name}?`, yes: 'Remove', body: [h('p', {}, `${m.name} loses access to the team immediately.`)] })) act(() => wb().teamRemove(m.id)); } }, 'Remove')))));
 }
 
-let nview = null; let nmsg = '';
+let nview = null; let nmsg = null; // { text, ok }
 async function nload(done) { nview = await wb().notifyGet(); done(); }
 function notifyCard() {
   const hook = h('input', { class: 'rename tr-in', type: 'password', placeholder: nview.hasUrl ? 'Webhook saved (paste to replace)' : 'https://discord.com/api/webhooks/...', autocomplete: 'off', 'aria-label': 'Discord webhook URL' });
-  const run = async (fn, ok) => { const r = await fn(); nmsg = r.ok ? ok : r.error || 'That did not work.'; nview = null; refresh(); };
+  const run = async (fn, ok) => { let r; try { r = await fn(); } catch { r = { ok: false, error: 'Something went wrong. Try again.' }; } nmsg = r.ok ? (ok ? { text: ok, ok: true } : null) : { text: r.error || 'That did not work.', ok: false }; nview = null; refresh(); };
   return h('div', { class: 'panel set' }, h('h3', { class: 'set-title' }, 'Discord notifications (optional)'),
-    h('p', { class: 'dim' }, 'Posts a short line to a Discord channel when a task you sent from Kiln finishes, fails or needs input. In Discord: channel settings, Integrations, Webhooks, New Webhook, Copy URL. The URL is stored encrypted on this PC. Messages never include task text, paths or usage, and never mention anyone.'),
+    h('p', { class: 'dim' }, 'One short line in a Discord channel when a task you sent finishes, fails or needs input. In Discord: channel settings > Integrations > Webhooks > New Webhook > Copy URL. Stored encrypted; no task text, ever.'),
     h('div', { class: 'set-actions' }, hook, h('button', { class: 'btn', type: 'button', onclick: () => run(async () => (hook.value ? wb().notifySetUrl(hook.value) : { ok: true }), 'Saved.') }, 'Save')),
     h('div', { class: 'set-actions' }, h('label', { class: 'dim' }, h('input', { type: 'checkbox', checked: nview.enabled, disabled: !nview.hasUrl, onchange: (e) => run(() => wb().notifyEnable(e.target.checked), '') }), ' Send notifications'),
       h('button', { class: 'btn', type: 'button', disabled: !nview.hasUrl, onclick: () => run(() => wb().notifyTest(), 'Test message sent.') }, 'Send test'),
-      nview.hasUrl && h('button', { class: 'btn', type: 'button', onclick: () => run(() => wb().notifyClear(), 'Removed.') }, 'Remove'), nmsg && h('span', { class: 'dim' }, nmsg)));
+      nview.hasUrl && h('button', { class: 'btn', type: 'button', onclick: () => run(() => wb().notifyClear(), 'Removed.') }, 'Remove'), nmsg && h('span', { class: 'set-status', 'data-status': nmsg.ok ? 'good' : 'error' }, nmsg.text)));
 }
 
 function detail() {
@@ -57,7 +57,7 @@ function detail() {
   const paint = () => {
     if (!data) { root.replaceChildren(h('p', { class: 'dim' }, 'Loading…')); load(paint); return; }
     if (!nview) { nload(paint); }
-    root.replaceChildren(...(data.joined ? [members(data)] : [setup(data)]), nview ? notifyCard() : null, data.joined && data.error ? h('p', { class: 'set-status', 'data-status': 'error' }, data.error) : null);
+    root.replaceChildren(...[...(data.joined ? [members(data)] : [setup(data)]), nview ? notifyCard() : null, data.joined && data.error ? h('p', { class: 'set-status', 'data-status': 'error' }, data.error) : null].filter(Boolean));
   };
   paint(); if (data) load(paint);
   return root;

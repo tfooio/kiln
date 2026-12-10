@@ -220,7 +220,7 @@ function buildSettings() {
     const busy = u.status === 'checking' || u.status === 'downloading';
     updatesBox.replaceChildren(
       h('h3', { class: 'set-title' }, 'Updates'),
-      h('p', { class: 'set-status', 'data-status': u.status }, updateLine(u)),
+      h('p', { class: 'set-status', 'data-status': { idle: 'idle', checking: 'checking', downloading: 'downloading', uptodate: 'good', ready: 'good', error: 'error' }[u.status] || 'idle' }, updateLine(u)),
       h('div', { class: 'set-actions' },
         h('button', { class: 'btn', type: 'button', disabled: busy, onclick: () => window.workbench.checkUpdates() }, 'Check for updates'),
         u.status === 'ready' && h('button', { class: 'btn primary', type: 'button', onclick: () => window.workbench.installUpdate() }, 'Restart and update')));

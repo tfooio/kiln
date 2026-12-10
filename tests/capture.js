@@ -75,7 +75,11 @@ app.whenReady().then(async () => {
   const fakeTeam = { view: () => ({ url: 'https://kiln-team-relay.example.workers.dev', name: 'You', sharing: true, joined: teamJoined, isOwner: true, at: Date.now(), error: '', members: teamJoined ? [
     { id: 'a', name: 'You', self: true, online: true, updated: Date.now() - 20000, agents: [{ name: 'UI Agent', area: 'UI', status: 'working', model: 'sonnet', kind: 'subagent' }] },
     { id: 'b', name: 'Friend', self: false, online: true, updated: Date.now() - 50000, agents: [{ name: 'Data Agent', area: 'Data', status: 'idle', model: 'haiku', kind: 'main' }, { name: 'Models Agent', area: 'Models', status: 'working', model: 'sonnet', kind: 'subagent' }] }] : [] }) };
-  registerIpc({ team: fakeTeam, roblox: fakeRbx, trends, store, getWindow: () => win, scanner, settingsFile, commands: { hook: '"C:\\Kiln\\k.cmd" --kiln-hook', status: '"C:\\Kiln\\s.cmd" --kiln-statusline', gate: '"C:\\Kiln\\g.cmd" --kiln-gate' }, dataDir: path.join(os.tmpdir(), `kiln-cap-data-${process.pid}`), usageSettings: { get: () => ({ capPct: 15, dayStartHour: 4, fiveStop: 95, enforce: false, notify: true }), set() {} }, toolkit: { configDir: tkDir, homeJson: path.join(tkDir, 'none.json'), installer: fakeInstaller }, usage: fakeUsage, queue: fakeQueue, dispatchSettings: fakeDispatch, updater: { check() {}, install() {}, state: () => state } });
+  const { createNotifier } = require('../src/notify/discord'); const { createKeystore } = require('../src/roblox/keystore');
+  const ndir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-cap-notify-'));
+  const fakeSafe = { isEncryptionAvailable: () => true, encryptString: (x) => Buffer.from(x), decryptString: (b) => b.toString() };
+  const notifier = createNotifier({ dir: ndir, keystore: createKeystore({ file: path.join(ndir, 'w.bin'), safeStorage: fakeSafe }), fetchImpl: async () => ({ ok: true, status: 204 }) });
+  registerIpc({ notifier, team: fakeTeam, roblox: fakeRbx, trends, store, getWindow: () => win, scanner, settingsFile, commands: { hook: '"C:\\Kiln\\k.cmd" --kiln-hook', status: '"C:\\Kiln\\s.cmd" --kiln-statusline', gate: '"C:\\Kiln\\g.cmd" --kiln-gate' }, dataDir: path.join(os.tmpdir(), `kiln-cap-data-${process.pid}`), usageSettings: { get: () => ({ capPct: 15, dayStartHour: 4, fiveStop: 95, enforce: false, notify: true }), set() {} }, toolkit: { configDir: tkDir, homeJson: path.join(tkDir, 'none.json'), installer: fakeInstaller }, usage: fakeUsage, queue: fakeQueue, dispatchSettings: fakeDispatch, updater: { check() {}, install() {}, state: () => state } });
   win = createWindow({ show: true });
   win.setOpacity(0); // visible to Chromium (so animations run) but not to the user
   win.setSize(1280, 800);
@@ -130,6 +134,10 @@ app.whenReady().then(async () => {
     await js(`document.querySelector('.stage').scrollTo(0, 99999)`); await wait(300); await shot(`m8-group-bottom-${t}`);
     await go('#/team'); await wait(500); await shot(`m9-team-off-${t}`); teamJoined = true; await go('#/'); await wait(300); await go('#/team'); await wait(800); await shot(`m9-team-${t}`); teamJoined = false;
     await go('#/studio'); await wait(900); await shot(`m10-studio-${t}`);
+    await go('#/team'); await wait(800);
+    console.log('NOTIFY-BEFORE', await js(`document.querySelector('.stage').innerText.slice(-300)`));
+    await js(`(() => { const i = [...document.querySelectorAll('input')].find(x => x.type === 'password' && /webhook/i.test(x.getAttribute('aria-label')||'')); i.focus(); i.value = 'https://discord.com/api/webhooks/123456789012345678/' + 'a'.repeat(60); [...document.querySelectorAll('button')].find(b => b.textContent === 'Save' && b.parentElement.contains(i)).click(); })()`);
+    await wait(1500); console.log('NOTIFY-AFTER', await js(`document.querySelector('.stage').innerText.slice(-400)`)); await shot(`m11-notify-${t}`);
     await go('#/lessons'); await wait(700); await shot(`m7-lessons-${t}`);
     await go('#/toolkit'); await wait(400); await js(`[...document.querySelectorAll('.tk-row button')].find(b => b.textContent === 'Install').click()`); await shot(`m5-toolkit-dialog-${t}`);
     await js(`[...document.querySelectorAll('.dialog button')].find(b => b.textContent === 'Install').click()`); await wait(600); await shot(`m5-toolkit-error-${t}`);

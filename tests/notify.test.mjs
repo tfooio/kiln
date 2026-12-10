@@ -35,3 +35,9 @@ test('notify: test reports plain errors; clear removes the URL and turns it off'
   ok.n.setEnabled(true); ok.n.clear(); assert.deepEqual([ok.n.view().hasUrl, ok.n.view().enabled], [false, false]);
   assert.equal((await ok.n.test()).ok, false);
 });
+
+test('notify: accepts the webhook shapes people really paste and stores the canonical URL', async () => {
+  const { normalizeWebhook } = require('../src/notify/discord.js'); const T = 'a'.repeat(40);
+  for (const v of [`https://discord.com/api/webhooks/123456789012345678/${T}`, `  "https://discord.com/api/webhooks/123456789012345678/${T}"\n`, `https://ptb.discord.com/api/webhooks/123456789012345678/${T}/`, `https://canary.discord.com/api/v10/webhooks/123456789012345678/${T}?wait=true`, `https://discordapp.com/api/webhooks/123456789012345678/${T}`]) assert.equal(normalizeWebhook(v), `https://discord.com/api/webhooks/123456789012345678/${T}`, v);
+  for (const v of ['', 'discord.com/api/webhooks/1/2', `https://evil.com/api/webhooks/123456789012345678/${T}`, `https://discord.com.evil.com/api/webhooks/123456789012345678/${T}`, `https://discord.com/api/webhooks/123456789012345678/short`, null]) assert.equal(normalizeWebhook(v), null, String(v));
+});

@@ -39,7 +39,7 @@ function connect() {
       if (key.value) { const r = await wb().robloxSetKey(key.value); if (!r.ok) return r; }
       return wb().robloxSetGroup(gid.value);
     }, 'Saved.') }, 'Save'), status?.hasKey && h('button', { class: 'btn', type: 'button', onclick: () => act(() => wb().robloxClearKey(), 'Key removed.') }, 'Remove key'),
-      msg && h('span', { class: 'dim' }, msg), err && h('span', { class: 'set-status', 'data-status': 'error' }, err)),
+      msg && h('span', { class: 'set-status', 'data-status': 'good' }, msg), err && h('span', { class: 'set-status', 'data-status': 'error' }, err)),
     h('p', { class: 'dim' }, 'The key is encrypted with your Windows account, kept only on this PC, and never shown again. Kiln never asks for your Roblox password or login cookie.'));
 }
 
@@ -78,7 +78,7 @@ function create(d) {
       const r = await act(() => wb().robloxCreate({ template: Number(draft.template), owner: draft.owner, publish: draft.publish }));
       if (r.ok) { msg = `Created. Universe ${r.universeId}, place ${r.rootPlaceId}.`; refresh(); }
     } }, 'Create')),
-    msg && h('p', { class: 'dim' }, msg), err && h('p', { class: 'set-status', 'data-status': 'error' }, err));
+    msg && h('p', { class: 'set-status', 'data-status': 'good' }, msg), err && h('p', { class: 'set-status', 'data-status': 'error' }, err));
 }
 
 function guide() {
