@@ -178,6 +178,8 @@ button.card:active { transform: scale(.985); }
 .set-status[data-status="good"], .set-status[data-status="ready"], .set-status[data-status="uptodate"] { color: var(--good); }
 .set-status[data-status="idle"], .set-status[data-status="warn"], .set-status[data-status="checking"], .set-status[data-status="downloading"] { color: var(--warn); }
 .set-status[data-status="error"] { color: var(--bad); }
+.toasts { position: fixed; left: 252px; bottom: 20px; z-index: 30; display: grid; gap: 8px; max-width: min(560px, calc(100vw - 280px)); }
+.toast { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; box-shadow: 0 12px 32px rgba(0, 0, 0, .35); }
 .fold > summary { cursor: pointer; color: var(--accent); font-size: 14px; margin: 6px 0; }
 .dim { color: var(--text2); }
 .empty p { margin-bottom: 14px; }

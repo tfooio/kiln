@@ -1,4 +1,5 @@
 import { h } from '../lib/dom.js';
+import { flash } from '../lib/toast.js';
 import { confirmDialog } from '../lib/dialog.js';
 import { fmtInt } from '../lib/format.js';
 
@@ -13,7 +14,7 @@ async function load(done) {
   done();
 }
 const reload = () => { status = null; data = null; refresh(); };
-async function act(fn, ok = '') { busy = true; msg = ''; err = ''; refresh(); const r = await fn(); busy = false; if (r.ok) msg = ok; else err = r.error || 'That did not work.'; reload(); return r; }
+async function act(fn, ok = '') { busy = true; msg = ''; err = ''; flash('idle', 'Working...'); refresh(); let r; try { r = await fn(); } catch { r = { ok: false, error: 'Something went wrong. Try again.' }; } busy = false; if (r.ok) { msg = ok; flash('good', ok || 'Done.'); } else { err = r.error || 'That did not work.'; flash('error', err); } reload(); return r; }
 
 function summary(project) {
   const on = Boolean(project.rbx?.connected);

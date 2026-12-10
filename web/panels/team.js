@@ -1,4 +1,5 @@
 import { h } from '../lib/dom.js';
+import { flash } from '../lib/toast.js';
 import { confirmDialog } from '../lib/dialog.js';
 
 let data = null; let loading = false; let busy = false; let msg = ''; let err = ''; let invite = '';
@@ -6,7 +7,7 @@ const refresh = () => window.dispatchEvent(new Event('kiln:refresh'));
 const wb = () => window.workbench;
 
 async function load(done) { if (loading) return; loading = true; try { data = await wb().teamGet(); } finally { loading = false; } done(); }
-async function act(fn, ok = '') { busy = true; msg = ''; err = ''; refresh(); const r = await fn(); busy = false; if (r.ok) msg = ok; else err = r.error || 'That did not work.'; data = null; refresh(); return r; }
+async function act(fn, ok = '') { busy = true; msg = ''; err = ''; flash('idle', 'Working...'); refresh(); let r; try { r = await fn(); } catch { r = { ok: false, error: 'Something went wrong. Try again.' }; } busy = false; if (r.ok) { msg = ok; flash('good', ok || 'Done.'); } else { err = r.error || 'That did not work.'; flash('error', err); } data = null; refresh(); return r; }
 const ago = (ts) => { const m = Math.round((Date.now() - ts) / 60000); return m < 1 ? 'just now' : `${m} min ago`; };
 
 function summary(project) {
@@ -54,7 +55,7 @@ async function saveHook(hook, note) {
 function notifyCard() {
   const note = h('span', { class: 'set-status', 'data-status': 'idle', hidden: true });
   const hook = h('input', { class: 'rename tr-in', type: 'password', placeholder: nview.hasUrl ? 'Webhook saved (paste to replace)' : 'https://discord.com/api/webhooks/...', autocomplete: 'off', 'aria-label': 'Discord webhook URL' });
-  const run = async (fn, ok) => { let r; try { r = await fn(); } catch { r = { ok: false, error: 'Something went wrong. Try again.' }; } nmsg = r.ok ? (ok ? { text: ok, ok: true } : null) : { text: r.error || 'That did not work.', ok: false }; nview = null; refresh(); };
+  const run = async (fn, ok) => { let r; try { r = await fn(); } catch { r = { ok: false, error: 'Something went wrong. Try again.' }; } nmsg = r.ok ? (ok ? { text: ok, ok: true } : null) : { text: r.error || 'That did not work.', ok: false }; flash(r.ok ? 'good' : 'error', r.ok ? (ok || 'Done.') : (r.error || 'That did not work.')); nview = null; refresh(); };
   return h('div', { class: 'panel set' }, h('h3', { class: 'set-title' }, 'Discord notifications (optional)'),
     h('p', { class: 'dim' }, 'One short line in a Discord channel when a task you sent finishes, fails or needs input. In Discord: channel settings > Integrations > Webhooks > New Webhook > Copy URL. Stored encrypted; no task text, ever.'),
     h('div', { class: 'set-actions' }, hook, h('button', { class: 'btn', type: 'button', onclick: () => saveHook(hook, note) }, 'Save'), note),

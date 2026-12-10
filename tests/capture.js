@@ -134,6 +134,7 @@ app.whenReady().then(async () => {
     await wait(1200); console.log('GROUP-SAVE', await js(`[...document.querySelectorAll('.set-status')].map(e => e.dataset.status + ':' + e.textContent).join(' | ')`)); await shot(`m8-group-save-${t}`);
     rbxKey = true; rbxGroup = 42; await go('#/'); await wait(300); await go('#/group'); await wait(900); await shot(`m8-group-${t}`);
     await js(`document.querySelector('.stage').scrollTo(0, 99999)`); await wait(300); await shot(`m8-group-bottom-${t}`);
+    await js(`[...document.querySelectorAll('button')].find(b => b.textContent === 'Decline')?.click()`); await wait(500); console.log('TOAST', await js(`document.querySelector('.toast')?.dataset.status + ':' + document.querySelector('.toast')?.textContent`)); await shot(`m8-group-toast-${t}`);
     await go('#/team'); await wait(500); await shot(`m9-team-off-${t}`); teamJoined = true; await go('#/'); await wait(300); await go('#/team'); await wait(800); await shot(`m9-team-${t}`); teamJoined = false;
     await go('#/studio'); await wait(900); await shot(`m10-studio-${t}`);
     await go('#/team'); await wait(800);
