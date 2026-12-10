@@ -1,0 +1,17 @@
+name = "kiln-trends-collector"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+[triggers]
+crons = ["*/30 * * * *"]
+
+[vars]
+PHRASES = "throw,pixel,2d,obby"
+
+# Create the namespace with `wrangler kv namespace create SNAPSHOTS`, then paste its id here.
+[[kv_namespaces]]
+binding = "SNAPSHOTS"
+id = "REPLACE_WITH_NAMESPACE_ID"
+
+# Set the access token with `wrangler secret put TOKEN` (never put it in this file).

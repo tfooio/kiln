@@ -89,6 +89,17 @@ function chartView(r) {
     h('span', { class: 'mono' }, fmtInt(g.players)), h('span', { class: 'mono dim tr-num' }, g.growth === null ? '—' : signed(g.growth * 100, (x) => `${Math.round(x)}%`)))) : h('div', { class: 'empty' }, 'Nothing here.')));
 }
 
+let syncMsg = '';
+function collectorView(d) {
+  const url = h('input', { class: 'rename tr-in', type: 'text', value: d.remote.url, placeholder: 'https://kiln-trends-collector.<you>.workers.dev', 'aria-label': 'Collector URL' });
+  const tok = h('input', { class: 'rename tr-in', type: 'password', placeholder: d.remote.hasToken ? 'Token saved (type to replace)' : 'Access token', 'aria-label': 'Collector token', autocomplete: 'off' });
+  return h('div', { class: 'panel set' }, h('h3', { class: 'set-title' }, 'Always-on collector (optional)'),
+    h('p', { class: 'dim' }, 'A free Cloudflare Worker you deploy yourself (see the collector folder in the Kiln repo) collects readings around the clock. Sync pulls them in. The token stays on this PC.'),
+    h('div', { class: 'set-actions' }, url, tok),
+    h('div', { class: 'set-actions' }, h('button', { class: 'btn', type: 'button', disabled: busy, onclick: async () => { busy = true; syncMsg = ''; refresh(); await wb().trendsRemote({ url: url.value, token: tok.value }); const r = await wb().trendsSync(); syncMsg = r.ok ? `Added ${r.added} readings.` : r.error; data = r.view; busy = false; refresh(); } }, busy ? 'Syncing…' : 'Save and sync'),
+      syncMsg && h('span', { class: 'dim' }, syncMsg)));
+}
+
 function detail() {
   const root = h('div', {});
   const paint = () => {
@@ -101,7 +112,7 @@ function detail() {
       data.status.lastError && h('span', { class: 'set-status', 'data-status': 'error' }, `Last try failed: ${data.status.lastError}`));
     const foot = h('div', { class: 'set-actions' }, h('button', { class: 'btn', type: 'button', onclick: () => call(() => wb().trendsEnable(false)) }, 'Turn off'),
       h('button', { class: 'btn', type: 'button', onclick: () => call(() => wb().trendsClear()) }, 'Delete stored readings'));
-    root.replaceChildren(...[head, !r || r.empty ? h('p', { class: 'dim' }, 'No readings yet. The first refresh takes a few seconds.') : [genresView(r), phrasesView(data), wavesView(r), chartView(r)], foot].flat().filter(Boolean));
+    root.replaceChildren(...[head, !r || r.empty ? h('p', { class: 'dim' }, 'No readings yet. The first refresh takes a few seconds.') : [genresView(r), phrasesView(data), wavesView(r), chartView(r), collectorView(data)], foot].flat().filter(Boolean));
   };
   paint();
   if (data) load(paint); // refresh quietly in the background; the cached view shows meanwhile

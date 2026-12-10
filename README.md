@@ -64,7 +64,7 @@ The Lessons tab turns your finished-task log (`logs/tasks.jsonl`) into short pro
 - Lessons are per game area (from `.workbench/areas.json`). Accepting one writes it between marker lines in `.claude/agents/<area>.md`, a specialist agent file in your game folder. Text you write outside the markers is never touched, and a `.kiln-backup` copy is made. Share it with friends through git.
 - Each area holds at most 12 active lessons, to keep prompts short. Retire one to make room. Rejected lessons are not proposed again. Undo reverts the last change.
 - The tab shows a before/after view of the last 10 tasks either side of your first accepted lesson. It does not prove cause.
-- Claude Code picks specialists by itself only loosely; naming the area in your task is the reliable way.
+- Claude Code picks specialists by itself only loosely, so Send a task has an area picker that tells it which specialist to use.
 
 ## Trends
 
@@ -72,6 +72,7 @@ The Trends page shows which Roblox genres and game ideas are rising. It is **off
 
 - Genre share is the share of players across the three charts Kiln reads. It is not all of Roblox.
 - Clone waves and early signals are guesses from names, genre and creation dates. The games are listed so you can judge. Nothing here predicts a hit.
+- Optional: `collector/` is a free Cloudflare Worker you deploy yourself (see its README) that collects readings around the clock; Trends > Always-on collector pulls them in with a URL and token that stay on your PC.
 - Turn it off or delete the stored readings on the page. These are undocumented Roblox endpoints and can change; Kiln then shows an error instead of wrong numbers.
 
 ## Toolkit

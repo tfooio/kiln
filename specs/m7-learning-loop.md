@@ -45,5 +45,5 @@ Agents editing their own instructions without approval, automatic acceptance, cr
 ## Amendments during build
 - Built: proposal parser, lessons store (cap 12, undo, accept all), specialist-file writer with markers and backup, evidence prompt from `logs/tasks.jsonl`, effect maths, five IPC handlers, Lessons tab. 6 new tests.
 - Real run: Haiku in Plan only read 3 task rows and returned 4 valid proposals, each tied to a task id. Quality judged good on this small sample.
-- Simplified: before/after is project-wide, not per area, because task rows carry no area. Evidence comes only from `logs/tasks.jsonl` (handoff notes and git history are not read yet). The area picker in Send a task is not built yet.
+- Simplified: before/after is project-wide, not per area, because task rows carry no area. Evidence comes only from `logs/tasks.jsonl` (handoff notes and git history are not read yet). The Send a task area picker is built (it prefixes the task with the specialist's name).
 - A retrospective is queued like any task and shows on the Agents page. It runs as Plan only; denials are ignored for it.

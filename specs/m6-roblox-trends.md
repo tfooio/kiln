@@ -60,3 +60,4 @@ Verified from this PC: more charts exist on page 2 of `get-sorts` (`top-earning`
 - Clone waves require 3 or more distinct creators for both kinds (one creator's variants are not a wave).
 - Cards: biggest genre, fastest-rising genre, fastest-growing game, clone waves, early signals (5).
 - Not built yet: the always-on Cloudflare collector (needs your yes before I create resources), per-game sparklines, phrase discovery from new words, a Settings-page switch (the switch lives on the Trends page).
+- Built later: `collector/` Worker (KV, cron every 30 min, token-protected) and Kiln's Sync; tested with fakes only, not deployed. Needs your Cloudflare login (`wrangler`) to deploy.

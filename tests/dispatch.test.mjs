@@ -98,3 +98,15 @@ test('queue: empty and oversized tasks are rejected; follow-up resumes the same 
   const t = q.add({ projectIndex: 0, text: 'again', resumeId: ID });
   assert.equal(t.sessionId, ID); assert.equal(t.resume, true);
 });
+
+test('start: the headless rate_limit_event becomes a status-line-shaped reading', async () => {
+  const { createRequire } = await import('node:module'); const require = createRequire(import.meta.url);
+  const { start } = require('../src/dispatch/run.js'); const { readingFrom } = require('../src/usage/log.js');
+  const fs = await import('node:fs'); const path = await import('node:path'); const os = await import('node:os');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rl-')); const script = path.join(dir, 'f.js');
+  fs.writeFileSync(script, `console.log(JSON.stringify({type:'rate_limit_event',rate_limit_info:{unifiedWindows:{five_hour:{utilization:0.5,resetsAt:1900000000},seven_day:{utilization:0.1,resetsAt:1900500000}}}}));console.log(JSON.stringify({type:'result',is_error:false,result:'ok',num_turns:1}));process.stdin.resume();process.stdin.on('end',()=>{});`);
+  const r = await start({ bin: process.execPath, preArgs: [script], cwd: dir, task: 'x', sessionId: '11111111-1111-1111-1111-111111111111' }).done;
+  const rd = readingFrom(r.limits, 5);
+  assert.equal(rd.five.pct, 50); assert.equal(rd.five.resets, 1900000000); assert.equal(rd.week.pct, 10);
+  assert.equal(r.result.text, 'ok');
+});

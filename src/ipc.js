@@ -33,7 +33,7 @@ function registerIpc({ store, updater, getWindow, scanner, settingsFile, command
   const dispatchView = (index) => {
     const dir = store.list()[index];
     if (!queue || !dir) return null;
-    return { ...dispatchSettings.get(dir), tasks: queue.list().filter((t) => t.projectIndex === index).slice(-15).reverse().map(({ id, text, status, note, model, mode, name, createdAt, sessionId }) => ({ id, text: text.slice(0, 300), status, note, model, mode, name, createdAt, sessionId })) };
+    return { ...dispatchSettings.get(dir), areas: loadAreas(dir).map((x) => x.name), tasks: queue.list().filter((t) => t.projectIndex === index).slice(-15).reverse().map(({ id, text, status, note, model, mode, name, createdAt, sessionId }) => ({ id, text: text.slice(0, 300), status, note, model, mode, name, createdAt, sessionId })) };
   };
   const guard = (fn) => { try { return { ok: true, ...fn() }; } catch (e) { return { ok: false, error: e.message }; } };
   const lessonsSummary = (index) => { const dir = store.list()[index]; if (!dir) return null; const l = L.read(dir).lessons; return { pending: l.filter((x) => x.status === 'new').length, active: l.filter((x) => x.status === 'accepted').length }; };
@@ -80,11 +80,12 @@ function registerIpc({ store, updater, getWindow, scanner, settingsFile, command
     dispatchSettings.set(dir, { mode: patch.mode });
     return { ok: true };
   });
-  ipcMain.handle('dispatch:add', (_e, index, text, model, name, resumeId) => {
+  ipcMain.handle('dispatch:add', (_e, index, text, model, name, resumeId, area) => {
     const dir = store.list()[index];
     if (!dir) return { ok: false, error: 'Unknown project.' };
     const set = dispatchSettings.get(dir);
-    return guard(() => { const t = queue.add({ projectIndex: index, text, model, mode: set.mode, name, resumeId: typeof resumeId === 'string' && resumeId ? resumeId : null });
+    return guard(() => { const a = typeof area === 'string' && loadAreas(dir).some((x) => x.name === area) ? area : null;
+      const t = queue.add({ projectIndex: index, text: a && !resumeId ? `Use the "${AF.slug(a)}" subagent (.claude/agents/${AF.slug(a)}.md) for this task.\n\n${text}` : text, model, mode: set.mode, name, resumeId: typeof resumeId === 'string' && resumeId ? resumeId : null });
       if (t.name) setName(dir, t.sessionId, t.name); return { id: t.id }; });
   });
   ipcMain.handle('dispatch:cancel', (_e, id) => ({ ok: queue.cancel(String(id)) }));
@@ -122,6 +123,8 @@ function registerIpc({ store, updater, getWindow, scanner, settingsFile, command
   ipcMain.handle('trends:enable', async (_e, on) => { trends.set({ enabled: Boolean(on) }); if (on) await trends.refreshNow(); return trends.view(); });
   ipcMain.handle('trends:refresh', async () => { await trends.refreshNow(); return trends.view(); });
   ipcMain.handle('trends:settings', (_e, patch) => { const p = patch || {}; trends.set({ phrases: p.phrases, ceiling: p.ceiling }); return trends.view(); });
+  ipcMain.handle('trends:remote', (_e, patch) => { const p = patch || {}; const cur = trends.settings().remote; trends.set({ remote: { url: typeof p.url === 'string' ? p.url : cur.url, token: typeof p.token === 'string' && p.token ? p.token : cur.token } }); return trends.view(); });
+  ipcMain.handle('trends:sync', async () => ({ ...(await trends.sync()), view: trends.view() }));
   ipcMain.handle('trends:clear', () => { trends.clear(); return trends.view(); });
   // Only a numeric place id is accepted; the URL is built here, never taken from the page.
   ipcMain.handle('trends:open', (_e, place) => { if (!Number.isSafeInteger(place) || place <= 0) return false; shell.openExternal(`https://www.roblox.com/games/${place}`); return true; });

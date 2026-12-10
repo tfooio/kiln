@@ -39,11 +39,15 @@ function buildArgs({ sessionId, resume = false, model = 'sonnet', mode = 'plan',
 function start({ bin, preArgs = [], cwd, task, ...opts }) {
   if (!bin) throw new Error('Claude Code (claude.exe) was not found. Install it or add it to PATH.');
   const child = spawn(bin, [...preArgs, ...buildArgs(opts)], { cwd, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, shell: false });
-  let buf = ''; let result = null; let sessionId = null; let err = '';
+  let buf = ''; let result = null; let sessionId = null; let err = ''; let limits = null;
   const onLine = (l) => {
     try {
       const d = JSON.parse(l);
       if (d.session_id) sessionId = d.session_id;
+      if (d.type === 'rate_limit_event') {
+        const w = d.rate_limit_info?.unifiedWindows; const one = (x) => (x && Number.isFinite(x.utilization) && Number.isFinite(x.resetsAt) ? { used_percentage: x.utilization * 100, resets_at: x.resetsAt } : undefined);
+        if (w) limits = { rate_limits: { five_hour: one(w.five_hour), seven_day: one(w.seven_day) } };
+      }
       if (d.type === 'result') result = { isError: d.is_error === true, subtype: d.subtype || null, turns: d.num_turns ?? null, text: typeof d.result === 'string' ? d.result.slice(0, 20000) : null, denials: Array.isArray(d.permission_denials) ? d.permission_denials.length : 0 };
     } catch { /* not a JSON line */ }
   };
@@ -52,8 +56,8 @@ function start({ bin, preArgs = [], cwd, task, ...opts }) {
   child.stdin.on('error', () => {});
   child.stdin.end(task);
   const done = new Promise((resolve) => {
-    child.on('error', (e) => resolve({ code: -1, result, sessionId, error: e.message }));
-    child.on('close', (code) => { if (buf.trim()) onLine(buf); resolve({ code, result, sessionId, error: code === 0 ? null : err.trim().slice(0, 300) || null }); });
+    child.on('error', (e) => resolve({ code: -1, result, limits, sessionId, error: e.message }));
+    child.on('close', (code) => { if (buf.trim()) onLine(buf); resolve({ code, result, limits, sessionId, error: code === 0 ? null : err.trim().slice(0, 300) || null }); });
   });
   return { child, done };
 }

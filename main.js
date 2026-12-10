@@ -12,7 +12,7 @@ const { createStore } = require('./src/store');
 const { createUpdater } = require('./src/updater');
 const { createController } = require('./src/usage/controller');
 const { createSettings } = require('./src/usage/settings');
-const { readAll } = require('./src/usage/log');
+const { readAll, readingFrom, append: appendReading } = require('./src/usage/log');
 const { createQueue } = require('./src/dispatch/queue');
 const { findClaude } = require('./src/dispatch/run');
 const { createDispatchSettings } = require('./src/dispatch/settings');
@@ -66,6 +66,7 @@ function start() {
   const dispatchSettings = createDispatchSettings(path.join(dataDir, 'dispatch-settings.json'));
   const queue = createQueue({ file: path.join(dataDir, 'queue.json'), limit: () => 2, canStart: () => !usage.state().capped,
     projectDir: (i) => store.list()[i] || null, claude: () => ({ bin: findClaude() }),
+    onLimits: (payload) => { const rd = readingFrom(payload); if (rd) appendReading(path.join(dataDir, 'usage.jsonl'), rd); },
     onFinish: (t, r) => {
       if (t.purpose !== 'retro') return;
       const dir = store.list()[t.projectIndex]; if (!dir || t.status === 'failed') return;

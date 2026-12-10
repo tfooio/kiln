@@ -20,7 +20,13 @@ Kiln on your PC is the build from the last session (v0.1.9, unpublished). Nothin
 ## Toolkit
 10. Toolkit page. Install one small plugin (Humanizer) and remove it again. Then Export my setup, send the file to a friend, and have them Import it on their PC.
 
+## Trends, Lessons, collector (new)
+11. Trends page > Turn on. Within a few seconds you should see genre bars, a phrase list and a games list from real Roblox data. Compare the top games with roblox.com/charts. Growth numbers appear after about a day of readings. Add a phrase of your own and Save.
+12. Lessons tab on your real game: needs `.workbench/areas.json` (say so and I will draft one). Press Find improvements, wait a minute, review the proposals, accept one, and look at `.claude/agents/<area>.md` in the game folder. Undo last should put it back.
+13. Usage: after sending any task from Kiln, the Usage page should show fresh 5-hour and weekly numbers, even without the status-line option.
+14. Collector (optional): in `collector/`, follow its README with your own Cloudflare login (`npx wrangler login`), then put the URL and token under Trends > Always-on collector and press Save and sync. Untested: whether Roblox answers Cloudflare servers.
+
 ## Things that need your decision
-- Yes to commit and push the repo, and yes to publish a 0.2.0 release so friends' copies update.
+- 0.2.0 is released. Later changes are committed but not released.
 - Whether `.workbench/areas.json` should be created for your real game (I can draft one from its folders).
 - M3 Teams (sharing agents across friends) and the Discord bot are the next big pieces.

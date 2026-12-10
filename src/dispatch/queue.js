@@ -6,7 +6,7 @@ const { start, kill } = require('./run');
 
 const MAX_KEEP = 200;
 
-function createQueue({ file, limit = () => 2, canStart = () => true, launch = start, projectDir, claude, onFinish }) {
+function createQueue({ file, limit = () => 2, canStart = () => true, launch = start, projectDir, claude, onFinish, onLimits }) {
   let tasks = [];
   try { tasks = JSON.parse(fs.readFileSync(file, 'utf8')).tasks || []; } catch { /* first run */ }
   for (const t of tasks) if (t.status === 'running') { t.status = 'interrupted'; t.note = 'Kiln was closed while this ran. Its session may still have finished; check the Agents page.'; }
@@ -37,6 +37,7 @@ function createQueue({ file, limit = () => 2, canStart = () => true, launch = st
         else if (r.result?.isError) { t.status = 'failed'; t.note = `Claude Code reported an error (${r.result.subtype || 'unknown'}).`; }
         else if (r.result?.denials > 0 && t.purpose !== 'retro') { t.status = 'needs-input'; t.note = `${r.result.denials} action(s) were refused by the permission mode. Re-run in Edit mode or do it yourself.`; }
         else t.status = 'done';
+        if (r.limits && onLimits) { try { onLimits(r.limits); } catch { /* best effort */ } }
         if (t.purpose && onFinish) { try { onFinish(t, r); } catch { /* a bad hook must not stop the queue */ } }
         save(); pump();
       });

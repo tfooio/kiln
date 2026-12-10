@@ -96,3 +96,22 @@ test('service: off by default and makes no request at all; turning on collects; 
   t2.clear(); assert.equal(t2.view().result.empty, true);
   const t3 = createTrends({ dir, reader: createReader({ fetchImpl: ok }) }); assert.equal(t3.settings().enabled, true);
 });
+
+test('sync: pulls pages from the collector, skips duplicates and malformed entries, needs a token, reports 401', async () => {
+  const dir = tmp(); const snap = (ts) => ({ ts, charts: { 'top-trending': [] }, phrases: {}, details: {} });
+  const calls = [];
+  const f = async (url, opts) => { calls.push({ url, opts });
+    if (opts.headers.authorization !== 'Bearer tok') return { ok: false, status: 401 };
+    const since = Number(new URL(url).searchParams.get('since'));
+    return json(since < 2 ? { snapshots: [snap(1), snap(2), { ts: 'bad' }, null], more: true } : { snapshots: [snap(2), snap(3)], more: false }); };
+  const t = createTrends({ dir, reader: createReader({ fetchImpl: fakeFetch(() => json({})) }) });
+  assert.equal((await t.sync(f)).ok, false);
+  t.set({ enabled: true, remote: { url: 'http://insecure.example', token: 'tok' } }); assert.equal(t.settings().remote.url, '');
+  t.set({ remote: { url: 'https://c.example.workers.dev/', token: 'tok' } });
+  assert.equal(t.settings().remote.url, 'https://c.example.workers.dev');
+  const r = await t.sync(f); assert.deepEqual([r.ok, r.added], [true, 3]);
+  assert.equal((await t.sync(f)).added, 0);
+  assert.equal(calls[0].opts.credentials, 'omit'); assert.ok(!JSON.stringify(t.view()).includes('tok"'));
+  t.set({ remote: { url: 'https://c.example.workers.dev', token: 'wrong' } });
+  assert.match((await t.sync(f)).error, /refused/);
+});

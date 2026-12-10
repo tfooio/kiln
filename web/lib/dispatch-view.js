@@ -1,7 +1,7 @@
 import { h } from './dom.js';
 import { confirmDialog } from './dialog.js';
 
-const draft = { text: '', name: '', model: 'sonnet', follow: null }; // survives the 5 s repaint
+const draft = { text: '', name: '', model: 'sonnet', area: '', follow: null }; // survives the 5 s repaint
 const LABEL = { queued: 'Queued', running: 'Running', done: 'Done', failed: 'Failed', cancelled: 'Cancelled', interrupted: 'Interrupted', 'needs-input': 'Needs input' };
 const refresh = () => window.dispatchEvent(new Event('kiln:refresh'));
 
@@ -16,11 +16,13 @@ export function dispatchBox(project) {
   text.addEventListener('input', () => { draft.text = text.value; });
   const model = h('select', { class: 'btn', 'aria-label': 'Model', onchange: (e) => { draft.model = e.target.value; } },
     ['haiku', 'sonnet', 'opus'].map((m) => h('option', { value: m, selected: m === draft.model }, m)));
+  const area = d.areas?.length && !draft.follow ? h('select', { class: 'btn', 'aria-label': 'Area specialist', onchange: (e) => { draft.area = e.target.value; } },
+    h('option', { value: '' }, 'Any area'), d.areas.map((a) => h('option', { value: a, selected: a === draft.area }, a))) : null;
   const name = h('input', { class: 'rename name-in', maxlength: '40', placeholder: 'Name (optional)', value: draft.name, 'aria-label': 'Agent name', oninput: (e) => { draft.name = e.target.value; } });
   const err = h('p', { class: 'set-status', 'data-status': 'error', hidden: true });
   const send = h('button', { class: 'btn primary', type: 'button', onclick: async () => {
     send.disabled = true;
-    const r = await window.workbench.addTask(project.index, draft.text, draft.model, draft.follow ? null : draft.name, draft.follow?.id ?? null);
+    const r = await window.workbench.addTask(project.index, draft.text, draft.model, draft.follow ? null : draft.name, draft.follow?.id ?? null, draft.follow ? null : draft.area);
     send.disabled = false;
     if (!r.ok) { err.textContent = r.error; err.hidden = false; return; }
     draft.text = ''; draft.name = ''; draft.follow = null; refresh();
@@ -32,7 +34,7 @@ export function dispatchBox(project) {
         h('p', {}, 'Use git so you can review and undo what they did.')] }))) return;
       await window.workbench.setDispatch(project.index, { mode: d.mode === 'plan' ? 'edit' : 'plan' }); refresh();
     } }, d.mode === 'plan' ? 'Mode: Plan only' : 'Mode: Edit in project');
-  box.append(text, h('div', { class: 'set-actions dispatch-actions' }, model, draft.follow ? h('button', { class: 'btn', type: 'button', onclick: () => { draft.follow = null; refresh(); } }, `Following up: ${draft.follow.name} ✕`) : name, mode, send), err);
+  box.append(text, h('div', { class: 'set-actions dispatch-actions' }, model, area, draft.follow ? h('button', { class: 'btn', type: 'button', onclick: () => { draft.follow = null; refresh(); } }, `Following up: ${draft.follow.name} ✕`) : name, mode, send), err);
   if (d.tasks.length) box.append(h('div', { class: 'task-list' }, d.tasks.map((t) => h('div', { class: 'task-row', 'data-status': t.status },
     h('span', { class: 'task-state ' + t.status }, LABEL[t.status] || t.status),
     h('span', { class: 'task-text', title: t.text }, t.text),
