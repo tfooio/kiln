@@ -7,6 +7,11 @@ const { catalog, byId, buildPack, readPack } = require('./toolkit/pack');
 const { readState, statusOf } = require('./toolkit/state');
 const { createInstaller } = require('./toolkit/install');
 const { findClaude } = require('./dispatch/run');
+const L = require('./learn/lessons');
+const AF = require('./learn/agents-file');
+const { buildPrompt, readTasks } = require('./learn/evidence');
+const { effect } = require('./learn/effect');
+const { loadAreas } = require('./agents/areas');
 
 // Every handler takes at most a project index. Paths only ever come from the native folder dialog.
 const path = require('node:path');
@@ -31,6 +36,7 @@ function registerIpc({ store, updater, getWindow, scanner, settingsFile, command
     return { ...dispatchSettings.get(dir), tasks: queue.list().filter((t) => t.projectIndex === index).slice(-15).reverse().map(({ id, text, status, note, model, mode, name, createdAt, sessionId }) => ({ id, text: text.slice(0, 300), status, note, model, mode, name, createdAt, sessionId })) };
   };
   const guard = (fn) => { try { return { ok: true, ...fn() }; } catch (e) { return { ok: false, error: e.message }; } };
+  const lessonsSummary = (index) => { const dir = store.list()[index]; if (!dir) return null; const l = L.read(dir).lessons; return { pending: l.filter((x) => x.status === 'new').length, active: l.filter((x) => x.status === 'accepted').length }; };
   const trendsSummary = () => {
     if (!trends) return null;
     const v = trends.view(); if (!v.enabled) return { enabled: false };
@@ -42,7 +48,7 @@ function registerIpc({ store, updater, getWindow, scanner, settingsFile, command
   };
   ipcMain.handle('data:get', () => {
     const snap = scanner ? scanner.snapshot() : [];
-    return { projects: loadAll(store.list()).map((p, index) => ({ ...p, index, toolkit: toolkitSummary(), trends: trendsSummary(), usage: usageView(), dispatch: dispatchView(index), agents: snap.filter((a) => a.projectIndex === index), agentHistory: scanner ? scanner.history(index) : [] })) };
+    return { projects: loadAll(store.list()).map((p, index) => ({ ...p, index, lessons: lessonsSummary(index), toolkit: toolkitSummary(), trends: trendsSummary(), usage: usageView(), dispatch: dispatchView(index), agents: snap.filter((a) => a.projectIndex === index), agentHistory: scanner ? scanner.history(index) : [] })) };
   });
   ipcMain.handle('hooks:status', () => ({ ...hooks.status(settingsFile), available: Boolean(hookCommand), events: hooks.EVENTS }));
   ipcMain.handle('hooks:set', (_e, on) => {
@@ -82,6 +88,36 @@ function registerIpc({ store, updater, getWindow, scanner, settingsFile, command
       if (t.name) setName(dir, t.sessionId, t.name); return { id: t.id }; });
   });
   ipcMain.handle('dispatch:cancel', (_e, id) => ({ ok: queue.cancel(String(id)) }));
+  const projDir = (i) => (Number.isInteger(i) ? store.list()[i] : null);
+  const syncAreas = (dir, areas) => { for (const a of areas) AF.render(dir, a, L.active(L.read(dir).lessons, a).map((l) => l.text)); };
+  ipcMain.handle('lessons:get', (_e, index) => {
+    const dir = projDir(index); if (!dir) return { ok: false };
+    const areas = loadAreas(dir).map((a) => a.name); const st = L.read(dir);
+    const accepted = st.lessons.filter((l) => l.status === 'accepted' && l.acceptedAt).map((l) => l.acceptedAt);
+    const retro = queue.list().filter((t) => t.purpose === 'retro' && t.projectIndex === index).pop() || null;
+    return { ok: true, areas, cap: L.CAP, hasEvidence: Boolean(areas.length && buildPrompt(dir, areas)), canUndo: Boolean(st.undo),
+      lessons: st.lessons.filter((l) => l.status !== 'rejected').map(({ id, area, text, kind, evidence, status, ts }) => ({ id, area, text, kind, evidence, status, ts })),
+      effect: accepted.length ? effect(readTasks(dir), Math.min(...accepted)) : null,
+      retro: retro ? { status: retro.status, note: retro.note || null, found: retro.found ?? null } : null };
+  });
+  ipcMain.handle('lessons:find', (_e, index) => {
+    const dir = projDir(index); if (!dir) return { ok: false, error: 'Unknown project.' };
+    const areas = loadAreas(dir).map((a) => a.name); if (!areas.length) return { ok: false, error: 'Add areas first (.workbench/areas.json).' };
+    const prompt = buildPrompt(dir, areas); if (!prompt) return { ok: false, error: 'No task records to learn from yet.' };
+    try { queue.add({ projectIndex: index, text: prompt, model: 'haiku', mode: 'plan', purpose: 'retro', name: 'Find improvements' }); return { ok: true }; } catch (e) { return { ok: false, error: e.message }; }
+  });
+  ipcMain.handle('lessons:act', (_e, index, id, action, text) => {
+    const dir = projDir(index); if (!dir) return { ok: false, error: 'Unknown project.' };
+    const r = L.act(dir, String(id), String(action), text); if (r.ok) syncAreas(dir, [r.area]); return r;
+  });
+  ipcMain.handle('lessons:accept-all', (_e, index, area) => {
+    const dir = projDir(index); if (!dir) return { ok: false, error: 'Unknown project.' };
+    const r = L.acceptAll(dir, typeof area === 'string' && area ? area : null); if (r.ok) syncAreas(dir, r.areas); return r;
+  });
+  ipcMain.handle('lessons:undo', (_e, index) => {
+    const dir = projDir(index); if (!dir) return { ok: false, error: 'Unknown project.' };
+    const r = L.undo(dir); if (r.ok) syncAreas(dir, [r.area]); return r;
+  });
   ipcMain.handle('trends:get', () => (trends ? trends.view() : { enabled: false, unavailable: true }));
   ipcMain.handle('trends:enable', async (_e, on) => { trends.set({ enabled: Boolean(on) }); if (on) await trends.refreshNow(); return trends.view(); });
   ipcMain.handle('trends:refresh', async () => { await trends.refreshNow(); return trends.view(); });

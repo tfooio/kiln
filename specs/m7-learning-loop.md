@@ -41,3 +41,9 @@ Agents editing their own instructions without approval, automatic acceptance, cr
 - Small samples: a project with few tasks will show "too few tasks to say" for a long time.
 - The exact way Claude Code picks a subagent from its description is not guaranteed; Send a task naming the area is the reliable path.
 - Lessons add tokens to every run of that specialist; the tab shows the cost.
+
+## Amendments during build
+- Built: proposal parser, lessons store (cap 12, undo, accept all), specialist-file writer with markers and backup, evidence prompt from `logs/tasks.jsonl`, effect maths, five IPC handlers, Lessons tab. 6 new tests.
+- Real run: Haiku in Plan only read 3 task rows and returned 4 valid proposals, each tied to a task id. Quality judged good on this small sample.
+- Simplified: before/after is project-wide, not per area, because task rows carry no area. Evidence comes only from `logs/tasks.jsonl` (handoff notes and git history are not read yet). The area picker in Send a task is not built yet.
+- A retrospective is queued like any task and shows on the Agents page. It runs as Plan only; denials are ignored for it.

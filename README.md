@@ -57,6 +57,15 @@ On the Agents page, **Send a task** starts a Claude Code session in the project 
 - **Names:** a name you give a task is saved as the agent's name for teammates too.
 - The task text goes to Claude Code on stdin, never through a shell command line.
 
+## Lessons
+
+The Lessons tab turns your finished-task log (`logs/tasks.jsonl`) into short proposed lessons, such as "set UIListLayout before sizing children". **Find improvements** runs a cheap model (Haiku, Plan only, so it cannot edit anything) over the records. You then Accept, Reject or Edit each lesson, or Accept all.
+
+- Lessons are per game area (from `.workbench/areas.json`). Accepting one writes it between marker lines in `.claude/agents/<area>.md`, a specialist agent file in your game folder. Text you write outside the markers is never touched, and a `.kiln-backup` copy is made. Share it with friends through git.
+- Each area holds at most 12 active lessons, to keep prompts short. Retire one to make room. Rejected lessons are not proposed again. Undo reverts the last change.
+- The tab shows a before/after view of the last 10 tasks either side of your first accepted lesson. It does not prove cause.
+- Claude Code picks specialists by itself only loosely; naming the area in your task is the reliable way.
+
 ## Trends
 
 The Trends page shows which Roblox genres and game ideas are rising. It is **off until you turn it on**. When on, Kiln asks Roblox's public chart, search and game-detail web endpoints (hosts `apis.roblox.com` and `games.roblox.com` only) at most once every 30 minutes, with no login, no cookies and no account details. It keeps 30 days of readings in Kiln's data folder, so growth numbers need about a day of readings first.

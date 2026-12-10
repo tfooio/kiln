@@ -44,7 +44,7 @@ function start({ bin, preArgs = [], cwd, task, ...opts }) {
     try {
       const d = JSON.parse(l);
       if (d.session_id) sessionId = d.session_id;
-      if (d.type === 'result') result = { isError: d.is_error === true, subtype: d.subtype || null, turns: d.num_turns ?? null, denials: Array.isArray(d.permission_denials) ? d.permission_denials.length : 0 };
+      if (d.type === 'result') result = { isError: d.is_error === true, subtype: d.subtype || null, turns: d.num_turns ?? null, text: typeof d.result === 'string' ? d.result.slice(0, 20000) : null, denials: Array.isArray(d.permission_denials) ? d.permission_denials.length : 0 };
     } catch { /* not a JSON line */ }
   };
   child.stdout.on('data', (c) => { buf += c; const parts = buf.split('\n'); buf = parts.pop(); parts.forEach(onLine); });

@@ -18,5 +18,6 @@ import agents from './panels/agents.js';
 import usage from './panels/usage.js';
 import toolkit from './panels/toolkit.js';
 import trends from './panels/trends.js';
+import lessons from './panels/lessons.js';
 
-export const panels = [agents, usage, efficiency, assets, trends, toolkit];
+export const panels = [agents, usage, efficiency, assets, trends, lessons, toolkit];

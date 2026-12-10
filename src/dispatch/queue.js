@@ -6,7 +6,7 @@ const { start, kill } = require('./run');
 
 const MAX_KEEP = 200;
 
-function createQueue({ file, limit = () => 2, canStart = () => true, launch = start, projectDir, claude }) {
+function createQueue({ file, limit = () => 2, canStart = () => true, launch = start, projectDir, claude, onFinish }) {
   let tasks = [];
   try { tasks = JSON.parse(fs.readFileSync(file, 'utf8')).tasks || []; } catch { /* first run */ }
   for (const t of tasks) if (t.status === 'running') { t.status = 'interrupted'; t.note = 'Kiln was closed while this ran. Its session may still have finished; check the Agents page.'; }
@@ -35,20 +35,21 @@ function createQueue({ file, limit = () => 2, canStart = () => true, launch = st
         t.finishedAt = Date.now();
         if (r.error || r.code !== 0) { t.status = 'failed'; t.note = r.error || `Claude Code exited with code ${r.code}.`; }
         else if (r.result?.isError) { t.status = 'failed'; t.note = `Claude Code reported an error (${r.result.subtype || 'unknown'}).`; }
-        else if (r.result?.denials > 0) { t.status = 'needs-input'; t.note = `${r.result.denials} action(s) were refused by the permission mode. Re-run in Edit mode or do it yourself.`; }
+        else if (r.result?.denials > 0 && t.purpose !== 'retro') { t.status = 'needs-input'; t.note = `${r.result.denials} action(s) were refused by the permission mode. Re-run in Edit mode or do it yourself.`; }
         else t.status = 'done';
+        if (t.purpose && onFinish) { try { onFinish(t, r); } catch { /* a bad hook must not stop the queue */ } }
         save(); pump();
       });
     }
   }
 
   return {
-    add({ projectIndex, text, model = 'sonnet', mode = 'plan', area = null, name = null, resumeId = null }) {
+    add({ projectIndex, text, model = 'sonnet', mode = 'plan', area = null, name = null, resumeId = null, purpose = null }) {
       const clean = String(text ?? '').trim();
       if (!clean) throw new Error('Write a task first.');
       if (clean.length > 8000) throw new Error('That task is too long (8000 characters max).');
       const t = { id: crypto.randomUUID(), projectIndex, text: clean, model, mode, area, name: name ? String(name).slice(0, 40) : null,
-        sessionId: resumeId || crypto.randomUUID(), resume: Boolean(resumeId), status: 'queued', createdAt: Date.now() };
+        sessionId: resumeId || crypto.randomUUID(), resume: Boolean(resumeId), status: 'queued', createdAt: Date.now(), purpose };
       tasks.push(t); save(); pump(); save();
       return t;
     },

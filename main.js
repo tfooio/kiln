@@ -65,7 +65,14 @@ function start() {
   setInterval(() => { try { usage.tick(); } catch { /* keep the app alive */ } }, 5000).unref();
   const dispatchSettings = createDispatchSettings(path.join(dataDir, 'dispatch-settings.json'));
   const queue = createQueue({ file: path.join(dataDir, 'queue.json'), limit: () => 2, canStart: () => !usage.state().capped,
-    projectDir: (i) => store.list()[i] || null, claude: () => ({ bin: findClaude() }) });
+    projectDir: (i) => store.list()[i] || null, claude: () => ({ bin: findClaude() }),
+    onFinish: (t, r) => {
+      if (t.purpose !== 'retro') return;
+      const dir = store.list()[t.projectIndex]; if (!dir || t.status === 'failed') return;
+      const lessons = require('./src/learn/lessons');
+      const found = require('./src/learn/propose').parseProposals(r.result?.text, { areas: require('./src/agents/areas').loadAreas(dir).map((a) => a.name), existing: lessons.read(dir).lessons });
+      lessons.addProposals(dir, found); t.found = found.length;
+    } });
   setInterval(() => queue.pump(), 5000).unref();
   const trends = createTrends({ dir: dataDir, reader: createReader() });
   setInterval(() => { trends.tick().catch(() => {}); }, 5 * 60 * 1000).unref();

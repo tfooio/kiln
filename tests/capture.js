@@ -86,7 +86,16 @@ app.whenReady().then(async () => {
     await go('#/'); await shot(`m1-onboarding-${t}`);
   }
   store.add(path.join(root, 'examples', 'empty'));
-  store.add(path.join(root, 'examples', 'sample'));
+  const sampleDir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-cap-proj-')), 'sample');
+  fs.cpSync(path.join(root, 'examples', 'sample'), sampleDir, { recursive: true });
+  fs.mkdirSync(path.join(sampleDir, '.workbench'), { recursive: true });
+  fs.writeFileSync(path.join(sampleDir, '.workbench', 'areas.json'), JSON.stringify({ areas: [{ name: 'UI', globs: ['src/ui/**'] }, { name: 'Data', globs: ['src/data/**'] }] }));
+  fs.appendFileSync(path.join(sampleDir, 'logs', 'tasks.jsonl'), '\n' + JSON.stringify({ task: 'shop-ui', retries: 2, escalations: 1, passed: true, notes: 'UIListLayout set after sizing; first build failed review' }) + '\n');
+  require('../src/learn/lessons').addProposals(sampleDir, [
+    { area: 'UI', text: 'Set UIListLayout before sizing child frames, or the shop grid collapses.', kind: 'mistake', evidence: ['shop-ui'] },
+    { area: 'UI', text: 'Anchor popups to the screen center with AnchorPoint 0.5 so they scale on phones.', kind: 'worked', evidence: ['shop-ui'] },
+    { area: 'Data', text: 'Save inventory with UpdateAsync, not SetAsync, to avoid losing items on server shutdown.', kind: 'mistake', evidence: ['shop-ui'] }]);
+  store.add(sampleDir);
   await js('1'); await wait(5600); // let the 5 s poll pick up the new folders
   await js(`document.querySelector('select').selectedIndex = 0; document.querySelector('select').dispatchEvent(new Event('change'))`);
   for (const t of ['dark', 'light']) {
@@ -107,6 +116,7 @@ app.whenReady().then(async () => {
     await go('#/trends'); await wait(900); await shot(`m6-trends-${t}`);
     await js(`document.querySelector('.stage').scrollTo(0, 99999)`); await wait(300); await shot(`m6-trends-bottom-${t}`);
     trends.set({ enabled: false });
+    await go('#/lessons'); await wait(700); await shot(`m7-lessons-${t}`);
     await go('#/toolkit'); await wait(400); await js(`[...document.querySelectorAll('.tk-row button')].find(b => b.textContent === 'Install').click()`); await shot(`m5-toolkit-dialog-${t}`);
     await js(`[...document.querySelectorAll('.dialog button')].find(b => b.textContent === 'Install').click()`); await wait(600); await shot(`m5-toolkit-error-${t}`);
     await go('#/settings'); await wait(300);
