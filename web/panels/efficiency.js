@@ -49,13 +49,13 @@ function summary(project) {
       help: 'Share of tasks that passed with retries = 0. The log has no dedicated first-pass field, so this is a proxy. The sparkline is the running rate.',
     },
     {
-      key: 'escalations', label: 'Escalations',
+      key: 'escalations', label: 'Escalations', home: false,
       num: m.escalations, fmt: fmtInt, series: m.escSeries,
       note: m.escalations ? `${plural(m.escalatedTasks, 'task')} stepped up a model tier` : `None in ${plural(t.length, 'task')}`,
       help: 'Total of the escalations field: times a task moved to a stronger model or effort after a failed retry.',
     },
     {
-      key: 'tests', label: 'Test pass counts',
+      key: 'tests', label: 'Test pass counts', home: false,
       num: m.testedTasks ? m.testsPassed : null,
       fmt: (n) => `${fmtInt(n)}/${fmtInt(m.testsTotal)}`, series: m.testSeries,
       note: m.testedTasks ? `${m.testedTasks} of ${plural(t.length, 'task')} report test counts` :

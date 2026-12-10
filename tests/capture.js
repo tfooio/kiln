@@ -12,6 +12,33 @@ app.commandLine.appendSwitch('disable-renderer-backgrounding');
 app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
 const root = path.resolve(__dirname, '..');
 const out = path.join(root, 'screenshots');
+const AREAS = ['UI', 'Models', 'Leaderboard', 'Gameplay', 'Unsorted'];
+function fakeAgents(n, projectIndex) {
+  const now = Date.now();
+  return Array.from({ length: n }, (_, i) => {
+    const working = i % 3 === 0, area = AREAS[i % AREAS.length];
+    return { id: `agent-${i}`, kind: i % 7 ? 'subagent' : 'session', type: i % 7 ? ['builder', 'reviewer', 'tester'][i % 3] : 'main', area,
+      name: area === 'Unsorted' ? 'builder' : `${area} Agent`, renamed: false, task: ['Polish 3: premium luck icons', 'Deep Space income: scaled veins', 'Number suffixes and band ceilings', 'Starting hub layout'][i % 4],
+      model: i % 5 ? 'claude-sonnet-5-5' : 'claude-opus-5-5', status: working ? 'working' : i % 7 === 0 ? 'idle' : 'done', projectIndex,
+      startedAt: new Date(now - (i + 1) * 420000).toISOString(), lastActiveAt: new Date(now - (working ? 3000 : i * 90000)).toISOString(),
+      tokensIn: 12000 + i * 3100, tokensOut: 2200 + i * 410, cacheRead: 900000, files: 3 };
+  });
+}
+const tkDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-cap-tk-'));
+fs.mkdirSync(path.join(tkDir, 'plugins'), { recursive: true });
+fs.writeFileSync(path.join(tkDir, 'plugins', 'installed_plugins.json'), JSON.stringify({ plugins: { 'ponytail@ponytail': [], 'lihfolk@lihfolk': [], 'humanizer@humanizer': [] } }));
+fs.writeFileSync(path.join(tkDir, 'settings.json'), JSON.stringify({ enabledPlugins: { 'ponytail@ponytail': true, 'lihfolk@lihfolk': true, 'humanizer@humanizer': false } }));
+const fakeInstaller = { install: async () => ({ ok: false, message: 'Could not add the source: network unavailable (sample error)' }), remove: async () => ({ ok: true }) };
+let dispatchOn = true;
+const fakeQueue = { add() { return {}; }, cancel() { return true; }, list: () => [
+  { id: 'q1', projectIndex: 1, text: 'Add a leaderboard that shows the top ten players by coins', status: 'running', model: 'sonnet', mode: 'plan', createdAt: Date.now() },
+  { id: 'q2', projectIndex: 1, text: 'Review the shop UI for layout bugs', status: 'queued', model: 'haiku', mode: 'plan', createdAt: Date.now() },
+  { id: 'q3', projectIndex: 1, text: 'Write tests for the data module', status: 'needs-input', note: '2 action(s) were refused by the permission mode. Re-run in Edit mode or do it yourself.', model: 'sonnet', mode: 'plan', createdAt: Date.now() },
+  { id: 'q4', projectIndex: 1, text: 'Rename the Models folder', status: 'failed', note: 'Claude Code exited with code 1.', model: 'haiku', mode: 'plan', createdAt: Date.now() }] };
+const fakeDispatch = { get: () => ({ enabled: dispatchOn, mode: 'plan' }), set() {} };
+let capped = false;
+const fakeUsage = { tick() {}, override() {}, state: () => ({ capped, reason: 'day', allowance: { hasData: true, capPct: 15, ratio: 0.62, used: 9.3, partial: false, stale: false, updatedAt: Date.now() - 120000, boundary: Date.now() - 6 * 3600000,
+  five: { pct: 48, resetsAt: Date.now() + 2.4 * 3600000 }, week: { pct: 41, resetsAt: Date.now() + 3.1 * 86400000 }, pace: 55 } }) };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 app.whenReady().then(async () => {
@@ -21,7 +48,25 @@ app.whenReady().then(async () => {
   const store = createStore(path.join(app.getPath('userData'), 'projects.json'));
   let win;
   const state = { status: 'ready', version: '0.1.1' };
-  registerIpc({ store, getWindow: () => win, updater: { check() {}, install() {}, state: () => state } });
+  let agentCount = 14;
+  const scanner = { snapshot: () => fakeAgents(agentCount, 1), history: () => [0, 1, 1, 2, 3, 3, 4, 5, 4, 5] };
+  const settingsFile = path.join(os.tmpdir(), `kiln-cap-settings-${process.pid}.json`);
+  fs.writeFileSync(settingsFile, JSON.stringify({ model: 'x' }));
+  const { createTrends } = require('../src/trends/service');
+  const { createHistory } = require('../src/trends/history');
+  const tdir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-cap-trends-'));
+  const trends = createTrends({ dir: tdir, reader: { chart: async () => [], search: async () => [], details: async () => new Map() } });
+  const DAY = 864e5;
+  const mk = (ts, k) => {
+    const gm = (id, name, pl, genre, creator, age) => ({ g: { id, place: id + 1, name, players: Math.round(pl), up: 9, down: 1, genre }, d: { created: new Date(Date.now() - age * DAY).toISOString(), creatorId: creator } });
+    const list = [gm(1, 'Adopt Me!', 400000, 'Roleplay & Avatar Sim', 1, 3000), gm(2, 'Grow a Garden', 250000 * k, 'Simulation', 2, 200), gm(3, 'Throw a Cat into Space', 18000 * k * k, 'Action', 3, 6), gm(4, 'Throw Dog into Void', 9000 * k * k, 'Action', 4, 9), gm(5, 'Throw a Brainrot', 6000 * k * k, 'Action', 5, 4),
+      gm(6, 'Pixel Slayer 2D', 12000 * k, 'RPG', 6, 11), gm(7, 'Pixel Dungeon 2D', 8000 * k, 'RPG', 7, 20), gm(8, 'Obby Escape', 30000, 'Obby & Platformer', 8, 90), gm(9, 'Tower Defense Pixel', 5000 * k, 'Strategy', 9, 25)];
+    return { ts, charts: { 'top-trending': list.map((x) => x.g), 'up-and-coming': list.slice(2).map((x) => x.g), 'top-playing-now': list.slice(0, 5).map((x) => x.g) },
+      phrases: { throw: list.slice(2, 5).map((x) => x.g), pixel: [list[5].g, list[6].g, list[8].g], '2d': [list[5].g, list[6].g], obby: [list[7].g] }, details: Object.fromEntries(list.map((x) => [x.g.id, x.d])) };
+  };
+  const hist = createHistory(path.join(tdir, 'trends'));
+  for (let i = 0; i <= 24; i++) hist.append(mk(Date.now() - (24 - i) * 3600000, 0.8 + (i / 24) * 0.4));
+  registerIpc({ trends, store, getWindow: () => win, scanner, settingsFile, commands: { hook: '"C:\\Kiln\\k.cmd" --kiln-hook', status: '"C:\\Kiln\\s.cmd" --kiln-statusline', gate: '"C:\\Kiln\\g.cmd" --kiln-gate' }, dataDir: path.join(os.tmpdir(), `kiln-cap-data-${process.pid}`), usageSettings: { get: () => ({ capPct: 15, dayStartHour: 4, fiveStop: 95, enforce: false, notify: true }), set() {} }, toolkit: { configDir: tkDir, homeJson: path.join(tkDir, 'none.json'), installer: fakeInstaller }, usage: fakeUsage, queue: fakeQueue, dispatchSettings: fakeDispatch, updater: { check() {}, install() {}, state: () => state } });
   win = createWindow({ show: true });
   win.setOpacity(0); // visible to Chromium (so animations run) but not to the user
   win.setSize(1280, 800);
@@ -51,9 +96,24 @@ app.whenReady().then(async () => {
   await js(`document.querySelector('select').selectedIndex = 1; document.querySelector('select').dispatchEvent(new Event('change'))`);
   for (const t of ['dark', 'light']) {
     await theme(t);
-    for (const [name, hash] of [['home', '#/'], ['efficiency', '#/efficiency'], ['assets', '#/assets'], ['detail', '#/efficiency/tokens'], ['settings', '#/settings']]) {
+    for (const [name, hash] of [['home', '#/'], ['efficiency', '#/efficiency'], ['assets', '#/assets'], ['agents', '#/agents'], ['usage', '#/usage'], ['toolkit', '#/toolkit'], ['usage-detail', '#/usage/allowance'], ['detail', '#/efficiency/tokens'], ['settings', '#/settings']]) {
       await go(hash); await shot(`m1-${name}-${t}`);
     }
+    capped = true; fakeUsage.state = ((f) => () => ({ ...f(), capped: true }))(fakeUsage.state); await wait(5600); await go('#/usage/allowance'); await shot(`m2-usage-capped-${t}`);
+    fakeUsage.state = (() => { const o = fakeUsage.state; return o; })();
+    dispatchOn = false; await wait(5600); await go('#/agents'); await shot(`m2-dispatch-off-${t}`); dispatchOn = true; await wait(5600);
+    await go('#/trends'); await wait(500); await shot(`m6-trends-off-${t}`);
+    trends.set({ enabled: true }); await wait(300); await go('#/'); await wait(500); await shot(`m6-home-trends-${t}`);
+    await go('#/trends'); await wait(900); await shot(`m6-trends-${t}`);
+    await js(`document.querySelector('.stage').scrollTo(0, 99999)`); await wait(300); await shot(`m6-trends-bottom-${t}`);
+    trends.set({ enabled: false });
+    await go('#/toolkit'); await wait(400); await js(`[...document.querySelectorAll('.tk-row button')].find(b => b.textContent === 'Install').click()`); await shot(`m5-toolkit-dialog-${t}`);
+    await js(`[...document.querySelectorAll('.dialog button')].find(b => b.textContent === 'Install').click()`); await wait(600); await shot(`m5-toolkit-error-${t}`);
+    await go('#/settings'); await wait(300);
+    await js(`[...document.querySelectorAll('button')].find(b => b.textContent === 'Turn on').click()`); await shot(`m2-hooks-dialog-${t}`);
+    await js(`[...document.querySelectorAll('.dialog button')].find(b => b.textContent === 'Turn on').click()`); await wait(400); await shot(`m2-hooks-on-${t}`);
+    await js(`[...document.querySelectorAll('button')].find(b => b.textContent === 'Turn off').click()`); await wait(400);
+    agentCount = 72; await wait(5600); await go('#/agents'); await shot(`m2-agents-many-${t}`); agentCount = 14; await wait(5600);
   }
   // reduced motion: the view switch must complete with no inline animation styles
   await dbg.sendCommand('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });

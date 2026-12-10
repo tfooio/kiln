@@ -16,7 +16,7 @@ test('window is locked down', () => {
 test('the page can only ask for data by index, never by path', () => {
   const pre = read('preload.js');
   const calls = [...pre.matchAll(/(\w+): \(([^)]*)\) =>/g)].map((m) => [m[1], m[2]]);
-  assert.deepEqual(calls.filter(([, arg]) => arg && arg !== 'fn' && arg !== 'index'), []);
+  assert.deepEqual(calls.filter(([, arg]) => arg && !['fn', 'index', 'index, id, name', 'on', 'patch', 'index, patch', 'index, text, model, name, resumeId', 'id', 'keys', 'place'].includes(arg)), []);
   assert.ok(!/require\(['"]fs/.test(read('web/app.js')));
 });
 

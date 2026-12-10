@@ -1,7 +1,7 @@
 {
   "name": "kiln",
   "productName": "Kiln",
-  "version": "0.1.0",
+  "version": "0.1.9",
   "description": "Desktop dashboard for people who build Roblox games with Claude Code.",
   "main": "main.js",
   "license": "MIT",

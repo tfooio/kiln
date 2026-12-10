@@ -6,11 +6,17 @@
 //   source   'tasks' | 'assets'   which project log feeds it
 //   file     log filename, used for empty-state text
 //   summary(project) -> Card[]    [] when there is nothing to show
-//            Card = { key, label, num (number|null), fmt(num) -> string, series: number[], note, help }
+//            Card = { key, label, num (number|null), fmt(num) -> string, series: number[], note, help, home?: false }
+//            home:false keeps a card off the Home overview (it still shows on the panel's own page)
+//   empty    optional empty-state text (default: about a missing log file)
 //   detail(project, card) -> HTMLElement   shown when a card is opened
 //
 // project = { name, tasks[], assets[], skipped: {tasks, assets}, missing: [filenames] }
 import efficiency from './panels/efficiency.js';
 import assets from './panels/assets.js';
+import agents from './panels/agents.js';
+import usage from './panels/usage.js';
+import toolkit from './panels/toolkit.js';
+import trends from './panels/trends.js';
 
-export const panels = [efficiency, assets];
+export const panels = [agents, usage, efficiency, assets, trends, toolkit];

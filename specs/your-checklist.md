@@ -1,0 +1,26 @@
+# Your checklist (things only you can check)
+
+Kiln on your PC is the build from the last session (v0.1.9, unpublished). Nothing is committed, pushed or released.
+
+## Quick checks (10 minutes)
+1. **Look and feel.** Open Kiln. Is the Claude theme close enough? Settings > Appearance lets you switch Theme and Mode. Note anything that looks off.
+2. **Add your game.** Settings > Add project folder > pick your game. Open Agents. You should see recent sessions and subagents grouped by area, or "Unsorted" if there is no `.workbench/areas.json`.
+3. **Live subagent.** In Claude Code, in that game folder, ask for a subagent that takes a minute (for example "use a subagent to read every file in src and summarise it"). In Kiln, its card should say Working, then Done a few seconds after it ends. If it goes straight to Done, tell me.
+4. **Hooks.** Settings > Agent tracking > Turn on. Read the dialog. Press Turn on. Open `~/.claude/settings.json`: six `--kiln-hook` entries appear and a `.kiln-backup-` file sits beside it. Run a short Claude Code prompt and check Agents updates instantly. Turn it off: the entries disappear and nothing else changed.
+
+## Usage limits (needs a real session)
+5. Settings > Usage limits > Track limits > Turn on. Open a normal Claude Code session, send a message, then look at Usage in Kiln. **This is the one thing I could not verify:** the real `rate_limits` data only shows up in an interactive session. If Usage says "no readings", tell me what your status line looks like.
+6. Your own status line should look exactly the same as before. Turn tracking off: `statusLine` in settings is back to what it was.
+7. Set the daily allowance low (for example 1%) and the day start to the current hour, turn on "Stop agents at the limit", and send a prompt once you pass it. Expected: a Windows notification, new prompts refused with a message, Override for today on the Usage page lifts it. Turn the stop off after.
+
+## Sending tasks
+8. Agents > Send a task > Turn on for one project. Send "List the folders in this project and describe them" in Plan only mode. It should appear in the queue, run, and show up as an agent. Then try Follow up on the finished session.
+9. Only if you want edits: switch to Edit in project on a git-clean copy and send a tiny task. Review it with `git diff`.
+
+## Toolkit
+10. Toolkit page. Install one small plugin (Humanizer) and remove it again. Then Export my setup, send the file to a friend, and have them Import it on their PC.
+
+## Things that need your decision
+- Yes to commit and push the repo, and yes to publish a 0.2.0 release so friends' copies update.
+- Whether `.workbench/areas.json` should be created for your real game (I can draft one from its folders).
+- M3 Teams (sharing agents across friends) and the Discord bot are the next big pieces.

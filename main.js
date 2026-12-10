@@ -1,14 +1,47 @@
-const { app, BrowserWindow, Menu } = require('electron');
+const { app, BrowserWindow, Menu, Notification } = require('electron');
 const path = require('node:path');
+const os = require('node:os');
+const fs = require('node:fs');
+const { createScanner } = require('./src/agents/scan');
+const { createEvents } = require('./src/hooks/events');
 const { registerScheme, serveWeb, createWindow } = require('./src/window');
 const { registerIpc } = require('./src/ipc');
+const { createTrends } = require('./src/trends/service');
+const { createReader } = require('./src/trends/fetch');
 const { createStore } = require('./src/store');
 const { createUpdater } = require('./src/updater');
+const { createController } = require('./src/usage/controller');
+const { createSettings } = require('./src/usage/settings');
+const { readAll } = require('./src/usage/log');
+const { createQueue } = require('./src/dispatch/queue');
+const { findClaude } = require('./src/dispatch/run');
+const { createDispatchSettings } = require('./src/dispatch/settings');
+
+const eventsFile = () => path.join(app.getPath('userData'), 'events.jsonl');
 
 registerScheme();
 if (!app.requestSingleInstanceLock()) app.quit();
+app.whenReady().then(start);
 
-app.whenReady().then(() => {
+// The GUI exe has no stdin on Windows, so Claude Code runs Kiln's pieces in Node mode through tiny launchers rewritten at every start (the install path may change).
+function writeLauncher(name, script, pre = '') {
+  const dir = app.getPath('userData');
+  const file = path.join(dir, name);
+  fs.writeFileSync(file, `@echo off\r\n${pre}set ELECTRON_RUN_AS_NODE=1\r\n"${process.execPath}" "${path.join(app.getAppPath(), 'src', 'hooks', script)}"\r\n`);
+  return file;
+}
+function launchers() {
+  if (!app.isPackaged) return { hook: process.env.KILN_HOOK_COMMAND || null, status: process.env.KILN_STATUS_COMMAND || null, gate: process.env.KILN_GATE_COMMAND || null };
+  const flag = path.join(app.getPath('userData'), 'cap.flag');
+  return {
+    hook: `"${writeLauncher('kiln-hook.cmd', 'hook-cli.js')}" --kiln-hook`,
+    status: `"${writeLauncher('kiln-statusline.cmd', 'statusline-cli.js')}" --kiln-statusline`,
+    gate: `"${writeLauncher('kiln-gate.cmd', 'gate-cli.js', `if not exist "${flag}" exit /b 0\r\n`)}" --kiln-gate`,
+  };
+}
+
+function start() {
+  app.setAppUserModelId('app.kiln.desktop'); // Windows needs it for notifications to show under Kiln's name
   Menu.setApplicationMenu(null);
   serveWeb();
   let win = createWindow();
@@ -17,9 +50,29 @@ app.whenReady().then(() => {
     feedUrl: process.env.KILN_UPDATE_FEED, // test hook: points the updater at a local feed
     onState: (s) => win && !win.isDestroyed() && win.webContents.send('update:state', s),
   });
-  registerIpc({ store: createStore(path.join(app.getPath('userData'), 'projects.json')), updater, getWindow: () => win });
+  const store = createStore(path.join(app.getPath('userData'), 'projects.json'));
+  const events = createEvents(eventsFile());
+  const claudeDir = path.join(os.homedir(), '.claude');
+  const scanner = createScanner({ claudeDir, getProjects: () => store.list(), hooks: events });
+  const tick = () => { events.tick(); scanner.tick(); };
+  tick();
+  setInterval(tick, 2000).unref();
+  const dataDir = app.getPath('userData');
+  const usageSettings = createSettings(path.join(dataDir, 'usage-settings.json'));
+  const usage = createController({ dir: dataDir, settings: usageSettings.get, readings: () => readAll(path.join(dataDir, 'usage.jsonl')),
+    notify: (title, body) => { try { if (Notification.isSupported()) new Notification({ title, body }).show(); } catch { /* notifications are best effort */ } } });
+  usage.tick();
+  setInterval(() => { try { usage.tick(); } catch { /* keep the app alive */ } }, 5000).unref();
+  const dispatchSettings = createDispatchSettings(path.join(dataDir, 'dispatch-settings.json'));
+  const queue = createQueue({ file: path.join(dataDir, 'queue.json'), limit: () => 2, canStart: () => !usage.state().capped,
+    projectDir: (i) => store.list()[i] || null, claude: () => ({ bin: findClaude() }) });
+  setInterval(() => queue.pump(), 5000).unref();
+  const trends = createTrends({ dir: dataDir, reader: createReader() });
+  setInterval(() => { trends.tick().catch(() => {}); }, 5 * 60 * 1000).unref();
+  trends.tick().catch(() => {});
+  registerIpc({ trends, store, updater, getWindow: () => win, scanner, usage, usageSettings, dataDir, queue, dispatchSettings, settingsFile: path.join(claudeDir, 'settings.json'), commands: launchers() });
 
   app.on('second-instance', () => { if (win.isMinimized()) win.restore(); win.focus(); });
   app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) win = createWindow(); });
-});
+}
 app.on('window-all-closed', () => app.quit());

@@ -28,6 +28,52 @@ your-game/
 
 Only those two files are read. Malformed lines are skipped and counted in the status strip.
 
+## Agents
+
+The Agents page shows Claude Code sessions and subagents for each project you add, grouped by game area.
+
+- **What Kiln reads:** transcripts in `~/.claude/projects`. It keeps only the model, token counts, timestamps, file paths the agent edited, and the session title. Prompt text, tool output and account ids are never stored or shown.
+- **Areas:** add `.workbench/areas.json` to your game: `{"areas": [{"name": "UI", "globs": ["src/ui/**"]}]}`. An agent goes to the area where it edited the most files, otherwise "Unsorted". Agents are named "<Area> Agent".
+- **Renames:** click Rename on a row. Names are saved in `.workbench/agent-names.json` in the game folder, so teammates who share the repo see them, and expire after 30 days.
+- **Hooks (optional, off by default):** Settings > Agent tracking. Turning it on asks first, backs up `~/.claude/settings.json`, then adds six async hooks (SessionStart, SessionEnd, SubagentStart, SubagentStop, UserPromptSubmit, Stop). They run a small launcher (`%APPDATA%\Kiln\kiln-hook.cmd`) that writes the event name, session and agent ids, agent type, time, folder and transcript path to `%APPDATA%\Kiln\events.jsonl`. Turning it off removes exactly those entries. To undo by hand, delete the hook entries whose command contains `--kiln-hook`, or restore the `settings.json.kiln-backup-*` file.
+- Without hooks, "working" for a main session means its transcript changed in the last 15 seconds. Subagents use the finished flag Claude Code writes.
+
+## Usage limits
+
+The Usage page shows your Claude 5-hour and weekly limits and a daily allowance: the most you want to use of the weekly limit in one day.
+
+- **Where the numbers come from:** Claude Code's status line. Turning on Settings > Usage limits > Track limits makes Kiln your `statusLine` command in `~/.claude/settings.json`. Kiln runs your existing status line unchanged and also records the time and the two percentages to `%APPDATA%\Kiln\usage.jsonl`. Nothing else from the status line payload is kept. Turning it off puts your original status line back exactly. Numbers only update while a Claude Code session is open, and the page says how old they are.
+- **Daily allowance:** set a percentage of the weekly limit and the hour your day starts. Kiln notifies you at 50%, 80% and 100% of it, and at 90% of the 5-hour window.
+- **Stop agents at the limit (optional, off by default):** adds two checks (PreToolUse and UserPromptSubmit) to your Claude Code settings. When the allowance is used up, or the 5-hour window passes the level you set, Kiln raises a stop. Claude Code then refuses new prompts and any tool that changes things, and tells the agent to finish or revert the edit in progress, write a handoff note and stop. A tool call already running cannot be interrupted. The Usage page has an **Override for today** button. Each check adds roughly 60-80 ms to a tool call.
+- **Undo by hand:** delete the hook entries whose command contains `--kiln-gate`, and put the `statusLine` from `%APPDATA%\Kiln\statusline-original.json` back, or restore the `settings.json.kiln-backup-*` file.
+
+## Sending tasks
+
+On the Agents page, **Send a task** starts a Claude Code session in the project folder, using your own login and plan limits. It is always available, like a chat.
+
+- **Modes:** *Plan only* (default) lets the agent read and propose. *Edit in project* lets it change files inside the project folder. Claude Code's accept-edits mode also lets simple file-changing shell commands run there (for example `mkdir` or `echo > file`). Use git so you can review and undo. Every dispatched session is told not to commit, push or publish.
+- **Queue:** two tasks run at once. A usage stop (see Usage limits) holds new tasks. Cancel stops only processes Kiln started. If Kiln closes while a task runs, the task is marked Interrupted and is never rerun automatically.
+- **Follow up:** a finished main session has a Follow up button that resumes the same session.
+- **Names:** a name you give a task is saved as the agent's name for teammates too.
+- The task text goes to Claude Code on stdin, never through a shell command line.
+
+## Trends
+
+The Trends page shows which Roblox genres and game ideas are rising. It is **off until you turn it on**. When on, Kiln asks Roblox's public chart, search and game-detail web endpoints (hosts `apis.roblox.com` and `games.roblox.com` only) at most once every 30 minutes, with no login, no cookies and no account details. It keeps 30 days of readings in Kiln's data folder, so growth numbers need about a day of readings first.
+
+- Genre share is the share of players across the three charts Kiln reads. It is not all of Roblox.
+- Clone waves and early signals are guesses from names, genre and creation dates. The games are listed so you can judge. Nothing here predicts a hit.
+- Turn it off or delete the stored readings on the page. These are undocumented Roblox endpoints and can change; Kiln then shows an error instead of wrong numbers.
+
+## Toolkit
+
+The Toolkit page lists recommended Claude Code plugins and MCP servers (Roblox and general), shows which are installed, and installs or removes them after a confirmation. It runs Claude Code's own `claude plugin` and `claude mcp` commands, so Claude Code must be installed and signed in. Changes apply to new Claude Code sessions.
+
+- **Only reviewed items install from the list.** The list is `src/toolkit/catalog.json` in this repo. Plugins can run code and hooks on your PC, and MCP servers run code or reach remote services, so only add ones you trust.
+- **Share your setup:** *Export my setup* saves a small file of plugin ids and public sources. It never contains files, paths, tokens or secrets, and skips anything installed from a local folder. *Import a setup* shows every entry with its source. Items not in Kiln's list are unticked and marked, and only plain public plugins and https MCP servers can be imported; commands and paths in a file are always refused.
+- LihFolk Vault V2 is listed by reference and installed from its own repository (CC BY 4.0, credit shown on its row).
+- Your own skills in `~/.claude/skills` are not copied anywhere. Local skills are shown as a count only.
+
 ## Log formats
 
 `tasks.jsonl`:

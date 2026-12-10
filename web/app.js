@@ -1,3 +1,4 @@
+import { confirmDialog } from './lib/dialog.js';
 import { panels } from './registry.js';
 import { h } from './lib/dom.js';
 import { enter, leave } from './lib/spring.js';
@@ -53,11 +54,13 @@ function paintProjects() {
 }
 
 // ---- views ----------------------------------------------------------------
+// Home shows only cards not flagged home:false, which keeps it near five glanceable numbers; a panel page shows all.
+const cardsFor = (p, project, solo) => p.summary(project).filter((c) => solo || c.home !== false);
 const signature = (project, list) =>
-  JSON.stringify(list.map((p) => [p.id, p.summary(project).map((c) => c.key), project.skipped[p.source] || 0, project.missing.includes(p.file)]));
+  JSON.stringify(list.map((p) => [p.id, cardsFor(p, project, list.length === 1).map((c) => c.key), project.skipped[p.source] || 0, project.missing.includes(p.file)]));
 
 const emptyText = (p, project) =>
-  project.missing.includes(p.file) ? `No logs/${p.file} found in this project.` : `logs/${p.file} has no usable rows yet.`;
+  p.empty ? p.empty : project.missing.includes(p.file) ? `No logs/${p.file} found in this project.` : `logs/${p.file} has no usable rows yet.`;
 
 const pageHead = (title, sub) => h('header', { class: 'page-head' }, h('h1', {}, title), sub && h('p', { class: 'sub' }, sub));
 
@@ -68,13 +71,15 @@ function buildList(project, list, head) {
   const slot = solo ? h('div', { class: 'detail-slot' }) : null;
   const paintSlot = (pr) => {
     if (!solo) return;
+    const f = document.activeElement; // never wipe a field the person is typing in
+    if (f && slot.contains(f) && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) return;
     const cards = list[0].summary(pr);
     slot.replaceChildren(cards.length ? list[0].detail(pr, cards[0]) : '');
   };
   const root = h('section', { class: 'view' }, head);
   for (const p of list) {
     const group = h('div', { class: 'group' }, !solo && h('h2', { class: 'group-title' }, p.title));
-    const cards = p.summary(project);
+    const cards = cardsFor(p, project, solo);
     if (cards.length) {
       group.append(h('div', { class: 'grid' }, cards.map((c) => {
         const m = createMetric(c, { onclick: () => { location.hash = `#/${p.id}/${c.key}`; } });
@@ -96,7 +101,7 @@ function buildList(project, list, head) {
     el: root,
     update(next) {
       if (signature(next, list) !== sig) return false;
-      for (const p of list) for (const c of p.summary(next)) metrics.get(`${p.id}/${c.key}`).update(c);
+      for (const p of list) for (const c of cardsFor(p, next, solo)) metrics.get(`${p.id}/${c.key}`).update(c);
       paintSlot(next);
       return true;
     },
@@ -124,7 +129,82 @@ const updateLine = (u) => ({
   error: `Could not check for updates: ${u.message || 'unknown error'}`,
 }[u.status] || '');
 
+const THEMES = [['claude', 'Claude'], ['kiln', 'Kiln']];
+const MODES = [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']];
+function setPref(key, value) {
+  const root = document.documentElement;
+  try { value === 'system' ? localStorage.removeItem('kiln.' + key) : localStorage.setItem('kiln.' + key, value); } catch { /* storage off: applies for this run only */ }
+  if (value === 'system') delete root.dataset[key]; else root.dataset[key] = value;
+}
+const getPref = (key, dflt) => document.documentElement.dataset[key] || dflt;
+
 function buildSettings() {
+  const looksBox = h('div', { class: 'panel set' });
+  const trackBox = h('div', { class: 'panel set' });
+  const limitBox = h('div', { class: 'panel set' });
+  const paintTrack = async () => {
+    const st = await window.workbench.hooksStatus();
+    const label = { on: 'On', off: 'Off', partial: 'Edited outside Kiln (some entries missing)', error: 'Cannot read the settings file' }[st.state];
+    const turn = async (on) => {
+      if (on && !(await confirmDialog({ title: 'Connect Claude Code hooks?', body: [
+        h('p', {}, `Kiln will add ${st.events.length} entries (${st.events.join(', ')}) to ${st.file}.`),
+        h('p', {}, 'Each one runs Kiln in the background and never blocks Claude Code. It records only the event name, session and agent ids, agent type, time and transcript path. Never your prompts or tool contents.'),
+        h('p', {}, 'A backup of the file is saved next to it first. Turning this off removes exactly the entries Kiln added.')] }))) return;
+      const r = await window.workbench.setHooks(on);
+      await paintTrack();
+      if (!r.ok) trackBox.append(h('p', { class: 'set-status', 'data-status': 'error' }, r.error));
+    };
+    trackBox.replaceChildren(...[h('h3', { class: 'set-title' }, 'Agent tracking'),
+      h('p', { class: 'dim' }, 'Kiln already reads Claude Code transcripts. Hooks add exact start and stop times and instant updates.'),
+      h('div', { class: 'set-row pick' }, h('div', {}, 'Use Claude Code hooks', h('div', { class: 'dim' }, `${label}${st.state === 'on' && st.disabledAll ? ' \u00b7 but disableAllHooks is set in your settings, so they will not run' : ''}`)),
+        h('div', { class: 'set-actions' },
+          st.state === 'partial' && h('button', { class: 'btn', type: 'button', onclick: () => turn(true) }, 'Repair'),
+          h('button', { class: 'btn' + (st.state === 'on' ? '' : ' primary'), type: 'button', disabled: st.state === 'error' || (!st.available && st.state !== 'on'), onclick: () => turn(st.state !== 'on') }, st.state === 'on' ? 'Turn off' : 'Turn on'))),
+      !st.available && st.state !== 'on' && h('p', { class: 'dim' }, 'Available in the installed app.')].filter(Boolean));
+  };
+  paintTrack();
+  const paintLimits = async () => {
+    const st = await window.workbench.usageStatus();
+    const sl = st.statusLine; const cfg = st.settings;
+    const slLabel = { on: 'On', off: 'Off', changed: 'Your status line was changed outside Kiln', error: 'Cannot read the settings file' }[sl.state];
+    const fail = (r) => { if (!r.ok) limitBox.append(h('p', { class: 'set-status', 'data-status': 'error' }, r.error)); };
+    const num = (key, min, max, label, suffix) => h('div', { class: 'set-row pick' }, h('div', {}, label),
+      h('span', {}, h('input', { class: 'rename num-in', type: 'number', min, max, value: cfg[key], 'aria-label': label,
+        onchange: async (e) => { await window.workbench.setUsageSettings({ [key]: Number(e.target.value) }); window.dispatchEvent(new Event('kiln:refresh')); paintLimits(); } }), ` ${suffix}`));
+    const turnStatus = async (on) => {
+      if (on && !(await confirmDialog({ title: 'Track usage limits?', body: [
+        h('p', {}, `Kiln will make itself the status line command in ${st.file}. It runs your current status line unchanged, and also records only the time and your 5-hour and weekly limit percentages on this PC.`),
+        h('p', {}, 'A backup of the file is saved first. Turning this off puts your original status line back exactly. Numbers only update while a Claude Code session is open.')] }))) return;
+      const r = await window.workbench.setStatusLine(on); await paintLimits(); fail(r);
+    };
+    const turnGate = async (on) => {
+      if (on && !(await confirmDialog({ title: 'Stop agents at the limit?', yes: 'Turn on', body: [
+        h('p', {}, `When today's allowance is used up (or the 5-hour window passes ${cfg.fiveStop}%), Kiln will make Claude Code refuse new prompts and any tool that changes things. Agents are told to finish or revert the edit in progress, write a handoff note and stop.`),
+        h('p', {}, `This adds two checks (PreToolUse, UserPromptSubmit) to ${st.file} that run on every tool call. They do nothing unless Kiln has raised the stop. A tool call already running cannot be interrupted. You can lift a stop any time with Override.`)] }))) return;
+      const r = await window.workbench.setEnforce(on); await paintLimits(); fail(r);
+    };
+    limitBox.replaceChildren(...[h('h3', { class: 'set-title' }, 'Usage limits'),
+      h('p', { class: 'dim' }, 'Shows your Claude 5-hour and weekly limits and keeps a daily allowance. Each person sees only their own.'),
+      h('div', { class: 'set-row pick' }, h('div', {}, 'Track limits', h('div', { class: 'dim' }, slLabel)),
+        h('button', { class: 'btn' + (sl.state === 'on' ? '' : ' primary'), type: 'button', disabled: sl.state === 'error' || st.available === false, onclick: () => turnStatus(sl.state !== 'on') }, sl.state === 'on' ? 'Turn off' : 'Turn on')),
+      num('capPct', 1, 100, 'Daily allowance (share of the weekly limit)', '%'),
+      num('dayStartHour', 0, 23, 'Day starts at (hour, 0-23)', ':00'),
+      num('fiveStop', 50, 100, 'Stop at 5-hour window level', '%'),
+      h('div', { class: 'set-row pick' }, h('div', {}, 'Stop agents at the limit', h('div', { class: 'dim' }, cfg.enforce ? (st.gate.state === 'on' ? 'On' : 'On, but the checks are missing from your settings') : 'Off')),
+        h('button', { class: 'btn' + (cfg.enforce ? '' : ' primary'), type: 'button', disabled: st.available === false, onclick: () => turnGate(!cfg.enforce) }, cfg.enforce ? 'Turn off' : 'Turn on')),
+      st.available === false && h('p', { class: 'dim' }, 'Available in the installed app.')].filter(Boolean));
+  };
+  paintLimits();
+  const segment = (key, options, dflt) => {
+    const box = h('div', { class: 'seg', role: 'group' });
+    const paintSeg = () => box.replaceChildren(...options.map(([v, label]) =>
+      h('button', { type: 'button', 'aria-pressed': String(getPref(key, dflt) === v), onclick: () => { setPref(key, v); paintSeg(); } }, label)));
+    paintSeg();
+    return box;
+  };
+  looksBox.replaceChildren(h('h3', { class: 'set-title' }, 'Appearance'),
+    h('div', { class: 'set-row pick' }, h('div', {}, 'Theme'), segment('theme', THEMES, 'claude')),
+    h('div', { class: 'set-row pick' }, h('div', {}, 'Mode'), segment('mode', MODES, 'system')));
   const projectsBox = h('div', { class: 'panel set' });
   const updatesBox = h('div', { class: 'panel set' });
   const aboutBox = h('div', { class: 'panel set' });
@@ -149,7 +229,7 @@ function buildSettings() {
   paint();
   return {
     kind: 'list',
-    el: h('section', { class: 'view settings' }, pageHead('Settings', 'Projects, updates and about.'), projectsBox, updatesBox, aboutBox),
+    el: h('section', { class: 'view settings' }, pageHead('Settings', 'Appearance, projects, updates and about.'), looksBox, trackBox, limitBox, projectsBox, updatesBox, aboutBox),
     update: () => (paint(), true),
   };
 }
@@ -265,6 +345,7 @@ paintProjects();
 window.workbench.version().then((v) => { state.version = v; });
 window.workbench.updateState().then((u) => { state.update = u; paintBanner(); });
 window.workbench.onUpdate((u) => { state.update = u; paintBanner(); current?.update?.(state.projects[state.index]); });
+addEventListener('kiln:refresh', poll);
 addEventListener('hashchange', route);
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && current?.kind === 'detail') goBack(); });
 document.addEventListener('visibilitychange', poll);

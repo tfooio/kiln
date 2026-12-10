@@ -1,0 +1,100 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { tmp } from './helpers/transcripts.mjs';
+
+const require = createRequire(import.meta.url);
+const R = require('../src/dispatch/run.js');
+const { createQueue } = require('../src/dispatch/queue.js');
+
+const FAKE = path.resolve(import.meta.dirname, 'helpers/fake-claude.mjs');
+const ID = '3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b';
+
+test('buildArgs: plan mode has no edit tools; edit mode has only the allow-list; resume vs new session', () => {
+  const plan = R.buildArgs({ sessionId: ID, mode: 'plan', model: 'haiku' });
+  assert.ok(plan.includes('plan') && !plan.includes('--allowedTools') && plan.includes('--session-id'));
+  const edit = R.buildArgs({ sessionId: ID, mode: 'edit', resume: true });
+  assert.deepEqual(edit.slice(edit.indexOf('--allowedTools') + 1, edit.indexOf('--append-system-prompt')), R.EDIT_TOOLS);
+  assert.ok(edit.includes('--resume') && !edit.includes('--session-id') && edit.includes('acceptEdits'));
+  assert.ok(!edit.some((a) => /dangerously|bypass/i.test(a)));
+});
+
+test('buildArgs rejects bad session ids, models and modes', () => {
+  assert.throws(() => R.buildArgs({ sessionId: 'x; rm -rf /' }));
+  assert.throws(() => R.buildArgs({ sessionId: ID, model: 'gpt' }));
+  assert.throws(() => R.buildArgs({ sessionId: ID, mode: 'full' }));
+});
+
+const NASTY = 'fix "quotes" & ampersand; semi | pipe %PATH% $(whoami) `tick`\nsecond lineé';
+test('start: task text reaches stdin byte-for-byte; args never contain it; cwd is the project', async () => {
+  const dir = tmp(); const out = path.join(dir, 'out.json');
+  process.env.FAKE_OUT = out;
+  const { done } = R.start({ bin: process.execPath, preArgs: [FAKE], cwd: dir, task: NASTY, sessionId: ID });
+  const r = await done;
+  const seen = JSON.parse(fs.readFileSync(out, 'utf8'));
+  assert.equal(seen.task, NASTY);
+  assert.ok(!seen.args.join(' ').includes('quotes'));
+  assert.equal(fs.realpathSync(seen.cwd), fs.realpathSync(dir));
+  assert.equal(r.code, 0); assert.equal(r.sessionId, ID); assert.equal(r.result.isError, false);
+  delete process.env.FAKE_OUT;
+});
+
+test('start: missing claude gives a plain error; exit code and stderr surface', async () => {
+  assert.throws(() => R.start({ bin: null, cwd: '.', task: 'x', sessionId: ID }), /not found/);
+  const r = await R.start({ bin: process.execPath, preArgs: [FAKE], cwd: tmp(), task: 'FAIL', sessionId: ID }).done;
+  assert.equal(r.code, 3); assert.match(r.error, /boom/);
+});
+
+function rig(extra = {}) {
+  const dir = tmp(); const file = path.join(dir, 'queue.json');
+  let capped = false; let max = 1; const cwd = tmp();
+  const make = () => createQueue({ file, limit: () => max, canStart: () => !capped, projectDir: (i) => (i === 0 ? cwd : null), claude: () => ({ bin: process.execPath, preArgs: [FAKE] }), ...extra });
+  return { q: make(), make, file, cap: (v) => { capped = v; }, max: (v) => { max = v; } };
+}
+const settle = async (q, pred, ms = 8000) => { const end = Date.now() + ms; while (Date.now() < end) { if (pred(q.list())) return; await new Promise((r) => setTimeout(r, 40)); } throw new Error('timeout: ' + JSON.stringify(q.list().map((t) => t.status))); };
+
+test('queue: runs to done; fails with a note; denials become needs-input', async () => {
+  const { q } = rig();
+  q.add({ projectIndex: 0, text: 'hello' }); await settle(q, (l) => l[0].status === 'done');
+  q.add({ projectIndex: 0, text: 'FAIL' }); await settle(q, (l) => l[1].status === 'failed');
+  assert.match(q.list()[1].note, /boom/);
+  q.add({ projectIndex: 0, text: 'DENY' }); await settle(q, (l) => l[2].status === 'needs-input');
+});
+
+test('queue: concurrency limit is honoured and the usage gate blocks new starts', async () => {
+  const { q, cap, max } = rig();
+  cap(true);
+  q.add({ projectIndex: 0, text: 'a' });
+  assert.equal(q.list()[0].status, 'queued');
+  cap(false); max(1); q.pump();
+  q.add({ projectIndex: 0, text: 'SLEEP' });
+  await settle(q, (l) => l[0].status === 'done');
+  await settle(q, (l) => l[1].status === 'running');
+  q.add({ projectIndex: 0, text: 'b' });
+  assert.equal(q.list()[2].status, 'queued'); assert.equal(q.running(), 1);
+  q.cancel(q.list()[1].id);
+  await settle(q, (l) => l[2].status === 'done');
+  assert.equal(q.list()[1].status, 'cancelled');
+});
+
+test('queue: restart marks running tasks interrupted instead of rerunning them; unknown project fails', async () => {
+  const r = rig();
+  const t = r.q.add({ projectIndex: 0, text: 'SLEEP' });
+  await settle(r.q, (l) => l[0].status === 'running');
+  const again = r.make();
+  assert.equal(again.list()[0].status, 'interrupted');
+  assert.equal(again.running(), 0);
+  r.q.cancel(t.id);
+  const bad = r.make(); bad.add({ projectIndex: 5, text: 'x' });
+  assert.equal(bad.list().at(-1).status, 'failed');
+});
+
+test('queue: empty and oversized tasks are rejected; follow-up resumes the same session id', async () => {
+  const { q } = rig();
+  assert.throws(() => q.add({ projectIndex: 0, text: '   ' }));
+  assert.throws(() => q.add({ projectIndex: 0, text: 'x'.repeat(9000) }));
+  const t = q.add({ projectIndex: 0, text: 'again', resumeId: ID });
+  assert.equal(t.sessionId, ID); assert.equal(t.resume, true);
+});

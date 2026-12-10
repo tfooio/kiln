@@ -1,5 +1,5 @@
 // App protocol + window creation, shared by the real app and the screenshot script.
-const { app, BrowserWindow, protocol, session } = require('electron');
+const { app, BrowserWindow, protocol, session, screen } = require('electron');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 
@@ -29,8 +29,10 @@ function serveWeb() {
 }
 
 function createWindow({ show = true } = {}) {
+  // Never taller or wider than the usable screen, or the bottom of the page (and Settings) lands off-screen.
+  const area = screen.getPrimaryDisplay().workAreaSize;
   const win = new BrowserWindow({
-    width: 1280, height: 820, minWidth: 720, minHeight: 520, show,
+    width: Math.min(1280, area.width), height: Math.min(820, area.height), minWidth: 720, minHeight: Math.min(520, area.height), show,
     backgroundColor: '#0e0d14', title: 'Kiln', autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, '..', 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });

@@ -1,0 +1,237 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "lihfolk",
+      "kind": "plugin",
+      "name": "LihFolk Vault",
+      "blurb": "Roblox knowledge, systems, UI and asset skills for Roblox development.",
+      "tags": [
+        "roblox",
+        "claude"
+      ],
+      "plugin": "lihfolk@lihfolk",
+      "marketplace": {
+        "name": "lihfolk",
+        "source": "https://github.com/lihfolk-cy/v2-vault.git"
+      },
+      "credit": "LihFolk Vault V2 by LihFolk, CC BY 4.0"
+    },
+    {
+      "id": "superpowers",
+      "kind": "plugin",
+      "name": "Superpowers",
+      "blurb": "Planning, brainstorming, test-driven development and review workflows.",
+      "tags": [
+        "claude"
+      ],
+      "plugin": "superpowers@claude-plugins-official",
+      "marketplace": {
+        "name": "claude-plugins-official",
+        "source": "anthropics/claude-plugins-official"
+      }
+    },
+    {
+      "id": "frontend-design",
+      "kind": "plugin",
+      "name": "Frontend design",
+      "blurb": "Distinctive, production-grade interface design.",
+      "tags": [
+        "claude",
+        "design"
+      ],
+      "plugin": "frontend-design@claude-plugins-official",
+      "marketplace": {
+        "name": "claude-plugins-official",
+        "source": "anthropics/claude-plugins-official"
+      }
+    },
+    {
+      "id": "skill-creator",
+      "kind": "plugin",
+      "name": "Skill creator",
+      "blurb": "Create and improve your own skills.",
+      "tags": [
+        "claude"
+      ],
+      "plugin": "skill-creator@claude-plugins-official",
+      "marketplace": {
+        "name": "claude-plugins-official",
+        "source": "anthropics/claude-plugins-official"
+      }
+    },
+    {
+      "id": "code-review",
+      "kind": "plugin",
+      "name": "Code review",
+      "blurb": "Multi-agent review of pull requests.",
+      "tags": [
+        "claude"
+      ],
+      "plugin": "code-review@claude-plugins-official",
+      "marketplace": {
+        "name": "claude-plugins-official",
+        "source": "anthropics/claude-plugins-official"
+      }
+    },
+    {
+      "id": "security-guidance",
+      "kind": "plugin",
+      "name": "Security guidance",
+      "blurb": "Warns about risky patterns in generated code.",
+      "tags": [
+        "claude"
+      ],
+      "plugin": "security-guidance@claude-plugins-official",
+      "marketplace": {
+        "name": "claude-plugins-official",
+        "source": "anthropics/claude-plugins-official"
+      }
+    },
+    {
+      "id": "feature-dev",
+      "kind": "plugin",
+      "name": "Feature development",
+      "blurb": "A guided workflow for building features with specialised agents.",
+      "tags": [
+        "claude"
+      ],
+      "plugin": "feature-dev@claude-plugins-official",
+      "marketplace": {
+        "name": "claude-plugins-official",
+        "source": "anthropics/claude-plugins-official"
+      }
+    },
+    {
+      "id": "ponytail",
+      "kind": "plugin",
+      "name": "Ponytail",
+      "blurb": "Smallest-change coding mode with short, clear replies.",
+      "tags": [
+        "claude"
+      ],
+      "plugin": "ponytail@ponytail",
+      "marketplace": {
+        "name": "ponytail",
+        "source": "dietrichgebert/ponytail"
+      }
+    },
+    {
+      "id": "ui-ux-pro-max",
+      "kind": "plugin",
+      "name": "UI/UX Pro Max",
+      "blurb": "Design intelligence for interfaces and design systems.",
+      "tags": [
+        "design",
+        "claude"
+      ],
+      "plugin": "ui-ux-pro-max@ui-ux-pro-max-skill",
+      "marketplace": {
+        "name": "ui-ux-pro-max-skill",
+        "source": "nextlevelbuilder/ui-ux-pro-max-skill"
+      }
+    },
+    {
+      "id": "humanizer",
+      "kind": "plugin",
+      "name": "Humanizer",
+      "blurb": "Rewrites AI-sounding text so it reads naturally.",
+      "tags": [
+        "claude"
+      ],
+      "plugin": "humanizer@humanizer",
+      "marketplace": {
+        "name": "humanizer",
+        "source": "blader/humanizer"
+      }
+    },
+    {
+      "id": "voltagent-core-dev",
+      "kind": "plugin",
+      "name": "VoltAgent core-dev",
+      "blurb": "Backend, frontend and API specialists (subagents).",
+      "tags": [
+        "agents",
+        "claude"
+      ],
+      "plugin": "voltagent-core-dev@voltagent-subagents",
+      "marketplace": {
+        "name": "voltagent-subagents",
+        "source": "VoltAgent/awesome-claude-code-subagents"
+      }
+    },
+    {
+      "id": "voltagent-lang",
+      "kind": "plugin",
+      "name": "VoltAgent lang",
+      "blurb": "Language specialists, including TypeScript and Python (subagents).",
+      "tags": [
+        "agents",
+        "claude"
+      ],
+      "plugin": "voltagent-lang@voltagent-subagents",
+      "marketplace": {
+        "name": "voltagent-subagents",
+        "source": "VoltAgent/awesome-claude-code-subagents"
+      }
+    },
+    {
+      "id": "voltagent-qa-sec",
+      "kind": "plugin",
+      "name": "VoltAgent qa-sec",
+      "blurb": "Testing, review and security specialists (subagents).",
+      "tags": [
+        "agents",
+        "claude"
+      ],
+      "plugin": "voltagent-qa-sec@voltagent-subagents",
+      "marketplace": {
+        "name": "voltagent-subagents",
+        "source": "VoltAgent/awesome-claude-code-subagents"
+      }
+    },
+    {
+      "id": "voltagent-dev-exp",
+      "kind": "plugin",
+      "name": "VoltAgent dev-exp",
+      "blurb": "Build, tooling and documentation specialists (subagents).",
+      "tags": [
+        "agents",
+        "claude"
+      ],
+      "plugin": "voltagent-dev-exp@voltagent-subagents",
+      "marketplace": {
+        "name": "voltagent-subagents",
+        "source": "VoltAgent/awesome-claude-code-subagents"
+      }
+    },
+    {
+      "id": "mcp-cloudflare-docs",
+      "kind": "mcp",
+      "name": "Cloudflare docs",
+      "blurb": "Search Cloudflare's documentation from Claude Code.",
+      "tags": [
+        "claude"
+      ],
+      "mcp": {
+        "name": "cloudflare-docs",
+        "transport": "http",
+        "url": "https://docs.mcp.cloudflare.com/mcp"
+      }
+    },
+    {
+      "id": "mcp-microsoft-learn",
+      "kind": "mcp",
+      "name": "Microsoft Learn",
+      "blurb": "Search official Microsoft and Azure documentation.",
+      "tags": [
+        "claude"
+      ],
+      "mcp": {
+        "name": "microsoft-learn",
+        "transport": "http",
+        "url": "https://learn.microsoft.com/api/mcp"
+      }
+    }
+  ]
+}
