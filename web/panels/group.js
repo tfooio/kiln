@@ -48,7 +48,7 @@ function connect() {
     !status?.hasKey && steps('Open the Roblox credentials page and create an API key (Open Cloud) under your own user account, not the group. Roblox recommends that, and Kiln then acts as you with your group rank. Name it something like "Kiln".',
       'Under Access Permissions, open "Select API System", type "groups" and pick the one named exactly groups (not legacy-groups or group-forums). Tick its operations for reading roles, members and join requests, and for changing roles and answering join requests. Add your group under restrictions if the form asks.',
       'To let Kiln create experiences, add a second system: type "universe" and pick the experiences one, with write access. Skip this if you only want to manage the group.',
-      'Copy the key once, paste it below, and enter your group id (the number in your group page address).'),
+      'Copy the key once, paste it below, and enter your group id: open your group page and copy the number in the address, roblox.com/communities/<number>/name (usually 6 to 9 digits).'),
     h('div', { class: 'set-actions' }, open('credentials', 'Open credentials page'), open('group', 'Open my group page')),
     h('div', { class: 'set-actions' }, key, gid),
     h('div', { class: 'set-actions' }, h('button', { class: 'btn primary', type: 'button', disabled: busy, onclick: () => save(key, gid, note) }, 'Save'),

@@ -142,7 +142,7 @@ function registerIpc({ store, updater, getWindow, scanner, settingsFile, command
   ipcMain.handle('roblox:status', () => (roblox ? { available: roblox.keystore.available(), hasKey: roblox.keystore.has(), groupId: roblox.settings.get().groupId } : { unavailable: true }));
   ipcMain.handle('roblox:set-key', (_e, key) => roblox.keystore.set(key));
   ipcMain.handle('roblox:clear-key', () => { roblox.keystore.clear(); return { ok: true }; });
-  ipcMain.handle('roblox:set-group', (_e, id) => { const n = Number(id); if (!Number.isSafeInteger(n) || n <= 0) return { ok: false, error: 'A group id is a positive number.' }; roblox.settings.set({ groupId: n }); return { ok: true }; });
+  ipcMain.handle('roblox:set-group', (_e, id) => { const n = Number(id); if (!Number.isSafeInteger(n) || n <= 0) return { ok: false, error: 'That is not a group id. A group id is a shorter number (usually 6 to 9 digits) from your group page address: roblox.com/communities/<number>/name.' }; roblox.settings.set({ groupId: n }); return { ok: true }; });
   ipcMain.handle('roblox:overview', async () => {
     const gid = roblox.settings.get().groupId; if (!gid) return { ok: false, error: 'Enter your group id first.' };
     const [group, roles, members, requests] = await Promise.all([roblox.api.group(gid), roblox.api.roles(gid), roblox.api.members(gid), roblox.api.requests(gid)]);
