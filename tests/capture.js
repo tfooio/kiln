@@ -129,6 +129,7 @@ app.whenReady().then(async () => {
     rbxKey = true; rbxGroup = 42; await go('#/'); await wait(300); await go('#/group'); await wait(900); await shot(`m8-group-${t}`);
     await js(`document.querySelector('.stage').scrollTo(0, 99999)`); await wait(300); await shot(`m8-group-bottom-${t}`);
     await go('#/team'); await wait(500); await shot(`m9-team-off-${t}`); teamJoined = true; await go('#/'); await wait(300); await go('#/team'); await wait(800); await shot(`m9-team-${t}`); teamJoined = false;
+    await go('#/studio'); await wait(900); await shot(`m10-studio-${t}`);
     await go('#/lessons'); await wait(700); await shot(`m7-lessons-${t}`);
     await go('#/toolkit'); await wait(400); await js(`[...document.querySelectorAll('.tk-row button')].find(b => b.textContent === 'Install').click()`); await shot(`m5-toolkit-dialog-${t}`);
     await js(`[...document.querySelectorAll('.dialog button')].find(b => b.textContent === 'Install').click()`); await wait(600); await shot(`m5-toolkit-error-${t}`);

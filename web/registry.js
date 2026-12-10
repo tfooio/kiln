@@ -21,5 +21,6 @@ import trends from './panels/trends.js';
 import lessons from './panels/lessons.js';
 import group from './panels/group.js';
 import team from './panels/team.js';
+import studio from './panels/studio.js';
 
-export const panels = [agents, usage, efficiency, assets, trends, lessons, group, team, toolkit];
+export const panels = [agents, usage, efficiency, assets, trends, lessons, group, team, studio, toolkit];

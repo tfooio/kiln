@@ -92,6 +92,12 @@ The Trends page shows which Roblox genres and game ideas are rising. It is **off
 - Optional: `collector/` is a free Cloudflare Worker you deploy yourself (see its README) that collects readings around the clock; Trends > Always-on collector pulls them in with a URL and token that stay on your PC.
 - Turn it off or delete the stored readings on the page. These are undocumented Roblox endpoints and can change; Kiln then shows an error instead of wrong numbers.
 
+## Studio setup
+A step-by-step guide with a live checklist for connecting Claude to Roblox Studio: Rojo (install, pin to the project, project file, Studio plugin), the Studio MCP built into Studio, and the Claude connection (with a copyable command). It also lists the Studio plugins Claude can drive (Framewisp, VFX Studio, Moon Animator 2, Eclipse Animator) and whether each is installed. The check is read-only and Kiln never downloads or bundles those plugins; install them from their creators.
+
+## Notifications (optional)
+On the Team tab, paste a Discord channel webhook and Kiln posts one short line when a task you sent finishes, fails or needs input. Stored encrypted, off by default, no task text, never mentions anyone.
+
 ## Toolkit
 
 The Toolkit page lists recommended Claude Code plugins and MCP servers (Roblox and general), shows which are installed, and installs or removes them after a confirmation. It runs Claude Code's own `claude plugin` and `claude mcp` commands, so Claude Code must be installed and signed in. Changes apply to new Claude Code sessions.
