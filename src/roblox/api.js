@@ -28,9 +28,16 @@ function createApi({ keystore, fetchImpl = globalThis.fetch }) {
     async requests(gid) { const r = await call('GET', `${g(gid)}/join-requests?maxPageSize=20`); return r.ok ? { ok: true, requests: (r.data?.groupJoinRequests || []).map((x) => ({ id: last(x.path), userId: Number(last(x.user)) || null })) } : r; },
     assign: (gid, membership, role, on) => call('POST', `${g(gid)}/memberships/${encodeURIComponent(last(membership))}:${on ? 'assignRole' : 'unassignRole'}`, { role: `groups/${id(gid)}/roles/${id(role)}` }),
     answer: (gid, requestId, accept) => call('POST', `${g(gid)}/join-requests/${encodeURIComponent(last(requestId))}:${accept ? 'accept' : 'decline'}`, {}),
-    async createExperience({ templatePlaceId, groupId, publish }) {
+    async createExperience({ templatePlaceId, groupId, publish, name }) {
       const r = await call('POST', `/universes/v1/universes/create${groupId ? `?groupId=${id(groupId)}` : ''}`, { templatePlaceId: id(templatePlaceId), isPublish: Boolean(publish) });
-      return r.ok ? { ok: true, universeId: r.data?.universeId ?? null, rootPlaceId: r.data?.rootPlaceId ?? null } : r;
+      if (!r.ok) return r;
+      const out = { ok: true, universeId: r.data?.universeId ?? null, rootPlaceId: r.data?.rootPlaceId ?? null };
+      const title = String(name ?? '').trim().slice(0, 50);
+      if (title) { // the create call cannot name it; the name lives on the root place
+        const n = out.universeId && out.rootPlaceId ? await call('PATCH', `/cloud/v2/universes/${id(out.universeId)}/places/${id(out.rootPlaceId)}?updateMask=displayName`, { displayName: title }) : { ok: false, error: 'Roblox did not return the new ids.' };
+        if (!n.ok) out.renameError = n.error;
+      }
+      return out;
     },
   };
 }

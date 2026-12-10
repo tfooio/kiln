@@ -84,3 +84,14 @@ test('keystore accepts a very long real-world key (Roblox keys are well over 600
   assert.equal(ks.set('A'.repeat(1200)).ok, true); assert.equal(ks.get().length, 1200);
   assert.equal(ks.set('has space ' + 'a'.repeat(30)).ok, false); assert.equal(ks.set('short').ok, false); assert.equal(ks.set('a'.repeat(5000)).ok, false);
 });
+
+test('createExperience: names the root place after creating, reports a rename failure without hiding the create, and skips rename when no name', async () => {
+  const calls = [];
+  const f = (renameStatus) => async (u, o) => { calls.push([o.method, u.replace('https://apis.roblox.com', ''), o.body]); return u.includes('/universes/create') ? json({ universeId: 11, rootPlaceId: 22 }) : json({}, renameStatus); };
+  const a = await rig(f(200)).api.createExperience({ templatePlaceId: 95206881, groupId: 5, publish: false, name: '  Destroy the City [DEV]  ' });
+  assert.equal(a.ok, true); assert.equal(a.renameError, undefined);
+  assert.deepEqual(calls[1], ['PATCH', '/cloud/v2/universes/11/places/22?updateMask=displayName', JSON.stringify({ displayName: 'Destroy the City [DEV]' })]); assert.match(calls[0][1], /groupId=5/);
+  calls.length = 0; const b = await rig(f(403)).api.createExperience({ templatePlaceId: 95206881, groupId: 5, name: 'X Y' });
+  assert.equal(b.ok, true); assert.equal(b.universeId, 11); assert.match(b.renameError, /lacks permission/);
+  calls.length = 0; await rig(f(200)).api.createExperience({ templatePlaceId: 95206881 }); assert.equal(calls.length, 1);
+});

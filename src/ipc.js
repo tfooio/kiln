@@ -155,7 +155,7 @@ function registerIpc({ store, updater, getWindow, scanner, settingsFile, command
   });
   ipcMain.handle('roblox:assign', (_e, membership, role, on) => roblox.api.assign(roblox.settings.get().groupId, String(membership), role, Boolean(on)).catch(() => ({ ok: false, error: 'Invalid request.' })));
   ipcMain.handle('roblox:answer', (_e, request, accept) => roblox.api.answer(roblox.settings.get().groupId, String(request), Boolean(accept)).catch(() => ({ ok: false, error: 'Invalid request.' })));
-  ipcMain.handle('roblox:create', (_e, opts) => { const o = opts || {}; return roblox.api.createExperience({ templatePlaceId: o.template, groupId: o.owner === 'group' ? roblox.settings.get().groupId : undefined, publish: o.publish === true }).catch(() => ({ ok: false, error: 'Check the template place id (a positive number) and the group id.' })); });
+  ipcMain.handle('roblox:create', (_e, opts) => { const o = opts || {}; return roblox.api.createExperience({ templatePlaceId: o.template, groupId: o.owner === 'group' ? roblox.settings.get().groupId : undefined, publish: o.publish === true, name: typeof o.name === 'string' ? o.name : '' }).catch(() => ({ ok: false, error: 'Check the template place id (a positive number) and the group id.' })); });
   ipcMain.handle('roblox:open', (_e, which) => { const f = rbxLinks[which]; const gid = roblox.settings.get().groupId; if (!f || (f.length && !gid)) return false; shell.openExternal(f(gid)); return true; });
   ipcMain.handle('trends:get', () => (trends ? trends.view() : { enabled: false, unavailable: true }));
   ipcMain.handle('trends:enable', async (_e, on) => { trends.set({ enabled: Boolean(on) }); if (on) await trends.refreshNow(); return trends.view(); });

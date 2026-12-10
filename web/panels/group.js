@@ -6,7 +6,7 @@ import { fmtInt } from '../lib/format.js';
 let status = null; let data = null; let loading = false; let busy = false; let msg = ''; let err = '';
 const refresh = () => window.dispatchEvent(new Event('kiln:refresh'));
 const wb = () => window.workbench;
-const draft = { template: '', owner: 'group', publish: false };
+const draft = { template: '', owner: 'group', publish: false, name: '' };
 
 async function load(done) {
   if (loading) return; loading = true;
@@ -48,7 +48,7 @@ function connect() {
     !status?.available && h('p', { class: 'set-status', 'data-status': 'error' }, 'This PC cannot encrypt the key, so Kiln will not store it.'),
     !status?.hasKey && steps('Open the Roblox credentials page and create an API key (Open Cloud) under your own user account, not the group. Roblox recommends that, and Kiln then acts as you with your group rank. Name it something like "Kiln".',
       'Under Access Permissions, open "Select API System", type "groups" and pick the one named exactly groups (not legacy-groups or group-forums). Tick its operations for reading roles, members and join requests, and for changing roles and answering join requests. Add your group under restrictions if the form asks.',
-      'To let Kiln create experiences, add a second system: type "universe" and pick the experiences one, with write access. Skip this if you only want to manage the group.',
+      'To let Kiln create and name experiences, add the universe systems too (type "universe"): the experiences one with write access, and the places one with write access (needed for the name). Skip this if you only want to manage the group.',
       'Copy the key once, paste it below, and enter your group id: open your group page and copy the number in the address, roblox.com/communities/<number>/name (usually 6 to 9 digits).'),
     h('div', { class: 'set-actions' }, open('credentials', 'Open credentials page'), open('group', 'Open my group page')),
     h('div', { class: 'set-actions' }, key, gid),
@@ -83,15 +83,16 @@ function requests(d) {
 
 function create(d) {
   const t = h('input', { class: 'rename num-in', type: 'number', min: '1', placeholder: 'Template place id', value: draft.template, 'aria-label': 'Template place id', oninput: (e) => { draft.template = e.target.value; } });
+  const nm = h('input', { class: 'rename tr-in', type: 'text', maxlength: '50', placeholder: 'Experience name', value: draft.name, 'aria-label': 'Experience name', oninput: (e) => { draft.name = e.target.value; } });
   const owner = h('select', { class: 'btn', 'aria-label': 'Owner', onchange: (e) => { draft.owner = e.target.value; } }, h('option', { value: 'group', selected: draft.owner === 'group' }, `Owned by ${d.group.name}`), h('option', { value: 'me', selected: draft.owner === 'me' }, 'Owned by me'));
   const pub = h('label', { class: 'dim' }, h('input', { type: 'checkbox', checked: draft.publish, onchange: (e) => { draft.publish = e.target.checked; } }), ' Publish right away');
   return h('div', { class: 'panel set' }, h('h3', { class: 'set-title' }, 'Create a new experience'),
-    h('p', { class: 'dim' }, 'Copies a template place into a new experience. Use a baseplate or any place you own as the template. Group-owned experiences are managed with the group roles; for an experience owned by one person, add the others as Team Create collaborators in Studio (see the guide below).'),
-    h('div', { class: 'set-actions' }, t, owner, pub, h('button', { class: 'btn primary', type: 'button', disabled: busy, onclick: async () => {
+    h('p', { class: 'dim' }, 'Copies a template place into a new experience. Template place 95206881 is the official Roblox Baseplate, or use any place you own. Group-owned experiences are managed with the group roles; for an experience owned by one person, add the others as Team Create collaborators in Studio (see the guide below).'),
+    h('div', { class: 'set-actions' }, nm), h('div', { class: 'set-actions' }, t, owner, pub, h('button', { class: 'btn primary', type: 'button', disabled: busy, onclick: async () => {
       const who = draft.owner === 'group' ? d.group.name : 'your own account';
-      if (!(await confirmDialog({ title: 'Create a new experience?', yes: 'Create', body: [h('p', {}, `A new experience will be created from place ${draft.template || '?'}, owned by ${who}${draft.publish ? ' and published' : ' (not published)'}.`)] }))) return;
-      const r = await act(() => wb().robloxCreate({ template: Number(draft.template), owner: draft.owner, publish: draft.publish }));
-      if (r.ok) { msg = `Created. Universe ${r.universeId}, place ${r.rootPlaceId}.`; refresh(); }
+      if (!(await confirmDialog({ title: 'Create a new experience?', yes: 'Create', body: [h('p', {}, `A new experience${draft.name.trim() ? ` called "${draft.name.trim()}"` : ''} will be created from place ${draft.template || '?'}, owned by ${who}${draft.publish ? ' and published' : ' (not published)'}.`)] }))) return;
+      const r = await act(() => wb().robloxCreate({ template: Number(draft.template), owner: draft.owner, publish: draft.publish, name: draft.name }));
+      if (r.ok) { msg = `Created${draft.name.trim() && !r.renameError ? ` "${draft.name.trim()}"` : ''}. Universe ${r.universeId}, place ${r.rootPlaceId}.`; if (r.renameError) { err = `Created, but it could not be renamed: ${r.renameError} Rename it in Creator Hub.`; flash('idle', err); } refresh(); }
     } }, 'Create')),
     msg && h('p', { class: 'set-status', 'data-status': 'good' }, msg), err && h('p', { class: 'set-status', 'data-status': 'error' }, err));
 }
