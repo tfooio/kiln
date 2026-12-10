@@ -1,0 +1,16 @@
+// A panel is a plain object. To add one: create web/panels/<id>.js and add it to the list below.
+//
+//   id       unique string, used in the URL hash
+//   nav      sidebar label;  tag  small mono tag beside it;  icon  a name from lib/icons.js
+//   title    group heading on the Home view;  blurb  one line under the page title
+//   source   'tasks' | 'assets'   which project log feeds it
+//   file     log filename, used for empty-state text
+//   summary(project) -> Card[]    [] when there is nothing to show
+//            Card = { key, label, num (number|null), fmt(num) -> string, series: number[], note, help }
+//   detail(project, card) -> HTMLElement   shown when a card is opened
+//
+// project = { name, tasks[], assets[], skipped: {tasks, assets}, missing: [filenames] }
+import efficiency from './panels/efficiency.js';
+import assets from './panels/assets.js';
+
+export const panels = [efficiency, assets];

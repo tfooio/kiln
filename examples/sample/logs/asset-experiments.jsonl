@@ -1,0 +1,8 @@
+{"date": "2026-11-02", "task": "menu-icons", "model": "image-model-a", "prompt": "sample prompt", "seconds": 30, "rating": 4, "notes": "consistent set"}
+{"date": "2026-11-02", "task": "menu-icons", "model": "image-model-b", "prompt": "sample prompt", "seconds": 240, "rating": 2, "notes": "several unreadable"}
+{"date": "2026-11-09", "task": "button-frames", "model": "image-model-a", "prompt": "sample prompt", "seconds": 35, "rating": 3, "notes": "edges soft"}
+{"date": "2026-11-09", "task": "button-frames", "model": "image-model-b", "prompt": "sample prompt", "seconds": 210, "rating": 3, "notes": ""}
+{"date": "2026-11-16", "task": "hud-panel", "model": "image-model-a", "prompt": "sample prompt", "seconds": 28, "rating": 5, "notes": "clean"}
+{"date": "2026-11-16", "task": "hud-panel", "model": "image-model-c", "prompt": "sample prompt", "seconds": 90, "rating": 4, "notes": ""}
+{"date": "2026-11-23", "task": "loading-art", "model": "image-model-c", "prompt": "sample prompt", "seconds": 95, "rating": 4, "notes": "good palette"}
+{"date": "2026-11-23", "task": "loading-art", "model": "image-model-b", "prompt": "sample prompt", "seconds": 260, "rating": 3, "notes": ""}

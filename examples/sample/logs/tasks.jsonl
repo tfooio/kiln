@@ -1,0 +1,14 @@
+{"task": "scaffold-inventory", "phase": 1, "models": {"sonnet": 3, "haiku": 1}, "effort": "medium", "escalations": 0, "tokens": 98000, "seconds": 0, "retries": 0, "passed": true, "notes": ""}
+{"task": "hotbar-ui", "phase": 1, "models": {"sonnet": 4}, "effort": "medium", "escalations": 0, "tokens": 142000, "seconds": 0, "retries": 1, "passed": true, "notes": "first build failed review"}
+{"task": "save-slots", "phase": 1, "models": {"sonnet": 2, "haiku": 0}, "effort": "medium", "escalations": 0, "tokens": 76000, "seconds": 0, "retries": 0, "passed": true, "notes": ""}
+{"task": "shop-prices", "phase": 1, "models": {"sonnet": 2}, "effort": "medium", "escalations": 0, "tokens": 0, "seconds": 0, "retries": 0, "passed": true, "notes": "tokens not recorded"}
+{"task": "loot-table", "phase": 1, "models": {"sonnet": 5}, "effort": "high", "escalations": 1, "tokens": 188000, "seconds": 0, "retries": 2, "passed": true, "notes": "escalated to high effort"}
+{"task": "npc-dialogue", "phase": 1, "models": {"sonnet": 2, "haiku": 3}, "effort": "medium", "escalations": 0, "tokens": 81000, "seconds": 0, "retries": 0, "passed": true, "notes": "", "tests_passed": 9, "tests_total": 9}
+{"task": "quest-tracker", "phase": 1, "models": {"sonnet": 3}, "effort": "medium", "escalations": 0, "tokens": 104000, "seconds": 0, "retries": 0, "passed": true, "notes": "", "tests_passed": 12, "tests_total": 12}
+{"task": "day-night-cycle", "phase": 1, "models": {"sonnet": 4}, "effort": "medium", "escalations": 0, "tokens": 131000, "seconds": 0, "retries": 1, "passed": true, "notes": "", "tests_passed": 10, "tests_total": 11}
+{"task": "minimap", "phase": 1, "models": {"sonnet": 6}, "effort": "high", "escalations": 2, "tokens": 224000, "seconds": 0, "retries": 3, "passed": false, "notes": "gave up after budget", "tests_passed": 6, "tests_total": 10}
+{"task": "minimap-v2", "phase": 1, "models": {"sonnet": 3, "opus": 1}, "effort": "high", "escalations": 1, "tokens": 160000, "seconds": 0, "retries": 1, "passed": true, "notes": "escalated to opus", "tests_passed": 14, "tests_total": 14}
+{"task": "sound-pooling", "phase": 1, "models": {"sonnet": 2}, "effort": "medium", "escalations": 0, "tokens": 69000, "seconds": 0, "retries": 0, "passed": true, "notes": "", "tests_passed": 8, "tests_total": 8}
+{"task": "leaderboard", "phase": 1, "models": {"sonnet": 3}, "effort": "medium", "escalations": 0, "tokens": 95000, "seconds": 0, "retries": 0, "passed": true, "notes": "", "tests_passed": 11, "tests_total": 11}
+{"task": "pet-follow", "phase": 1, "models": {"sonnet": 3}, "effort": "medium", "escalations": 0, "tokens": 0, "seconds": 0, "retries": 0, "passed": true, "notes": "", "tests_passed": 7, "tests_total": 8}
+{"task": "trade-window", "phase": 1, "models": {"sonnet": 4}, "effort": "medium", "escalations": 0, "tokens": 118000, "seconds": 0, "retries": 1, "passed": true, "notes": "", "tests_passed": 13, "tests_total": 14}
