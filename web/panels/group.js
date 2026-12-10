@@ -25,7 +25,22 @@ function summary(project) {
 const steps = (...items) => h('ol', { class: 'dim grp-steps' }, items.map((t) => h('li', {}, t)));
 const open = (which, label) => h('button', { class: 'btn', type: 'button', onclick: async () => { if (!(await wb().robloxOpen(which))) { err = 'Enter your group id first.'; refresh(); } } }, label);
 
+// Feedback is written straight into this element, so it shows even if the page does not repaint. Saving also checks the key with Roblox.
+async function save(key, gid, note) {
+  const say = (tone, text) => { note.hidden = false; note.dataset.status = tone; note.textContent = text; };
+  say('idle', 'Saving...');
+  try {
+    if (key.value) { const r = await wb().robloxSetKey(key.value); if (!r.ok) return say('error', r.error || 'Could not save the key.'); }
+    const g = await wb().robloxSetGroup(gid.value); if (!g.ok) return say('error', g.error || 'Could not save the group id.');
+    say('idle', 'Saved. Checking with Roblox...');
+    const o = await wb().robloxOverview();
+    if (o.ok) { say('good', `Saved and connected: ${o.group.name}`); msg = `Connected to ${o.group.name}.`; err = ''; } else say('error', `Saved, but Roblox said: ${o.error}`);
+    status = null; data = null; setTimeout(refresh, 1500);
+  } catch { say('error', 'Something went wrong. Nothing was confirmed; try again.'); }
+}
+
 function connect() {
+  const note = h('span', { class: 'set-status', 'data-status': 'idle', hidden: true });
   const key = h('input', { class: 'rename tr-in', type: 'password', placeholder: 'Paste your API key', autocomplete: 'off', 'aria-label': 'Roblox API key' });
   const gid = h('input', { class: 'rename num-in', type: 'number', min: '1', placeholder: 'Group id', value: status?.groupId || '', 'aria-label': 'Group id' });
   return h('div', { class: 'panel set' }, h('h3', { class: 'set-title' }, status?.hasKey ? 'Connected' : 'Connect your Roblox account'),
@@ -36,11 +51,9 @@ function connect() {
       'Copy the key once, paste it below, and enter your group id (the number in your group page address).'),
     h('div', { class: 'set-actions' }, open('credentials', 'Open credentials page'), open('group', 'Open my group page')),
     h('div', { class: 'set-actions' }, key, gid),
-    h('div', { class: 'set-actions' }, h('button', { class: 'btn primary', type: 'button', disabled: busy, onclick: () => act(async () => {
-      if (key.value) { const r = await wb().robloxSetKey(key.value); if (!r.ok) return r; }
-      return wb().robloxSetGroup(gid.value);
-    }, 'Saved.') }, 'Save'), status?.hasKey && h('button', { class: 'btn', type: 'button', onclick: () => act(() => wb().robloxClearKey(), 'Key removed.') }, 'Remove key'),
-      msg && h('span', { class: 'set-status', 'data-status': 'good' }, msg), err && h('span', { class: 'set-status', 'data-status': 'error' }, err)),
+    h('div', { class: 'set-actions' }, h('button', { class: 'btn primary', type: 'button', disabled: busy, onclick: () => save(key, gid, note) }, 'Save'),
+      status?.hasKey && h('button', { class: 'btn', type: 'button', onclick: () => act(() => wb().robloxClearKey(), 'Key removed.') }, 'Remove key'),
+      note, msg && h('span', { class: 'set-status', 'data-status': 'good' }, msg), err && h('span', { class: 'set-status', 'data-status': 'error' }, err)),
     h('p', { class: 'dim' }, 'The key is encrypted with your Windows account, kept only on this PC, and never shown again. Kiln never asks for your Roblox password or login cookie.'));
 }
 

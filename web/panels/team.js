@@ -41,12 +41,23 @@ function members(d) {
 
 let nview = null; let nmsg = null; // { text, ok }
 async function nload(done) { nview = await wb().notifyGet(); done(); }
+async function saveHook(hook, note) {
+  const say = (tone, text) => { note.hidden = false; note.dataset.status = tone; note.textContent = text; };
+  if (!hook.value.trim()) return say('idle', 'Paste a webhook URL first.');
+  say('idle', 'Saving...');
+  try {
+    const r = await wb().notifySetUrl(hook.value);
+    if (!r.ok) return say('error', r.error || 'Could not save.');
+    say('good', 'Saved. Press Send test to check it.'); nmsg = { text: 'Saved. Press Send test to check it.', ok: true }; nview = null; setTimeout(refresh, 1500);
+  } catch { say('error', 'Something went wrong. Nothing was saved; try again.'); }
+}
 function notifyCard() {
+  const note = h('span', { class: 'set-status', 'data-status': 'idle', hidden: true });
   const hook = h('input', { class: 'rename tr-in', type: 'password', placeholder: nview.hasUrl ? 'Webhook saved (paste to replace)' : 'https://discord.com/api/webhooks/...', autocomplete: 'off', 'aria-label': 'Discord webhook URL' });
   const run = async (fn, ok) => { let r; try { r = await fn(); } catch { r = { ok: false, error: 'Something went wrong. Try again.' }; } nmsg = r.ok ? (ok ? { text: ok, ok: true } : null) : { text: r.error || 'That did not work.', ok: false }; nview = null; refresh(); };
   return h('div', { class: 'panel set' }, h('h3', { class: 'set-title' }, 'Discord notifications (optional)'),
     h('p', { class: 'dim' }, 'One short line in a Discord channel when a task you sent finishes, fails or needs input. In Discord: channel settings > Integrations > Webhooks > New Webhook > Copy URL. Stored encrypted; no task text, ever.'),
-    h('div', { class: 'set-actions' }, hook, h('button', { class: 'btn', type: 'button', onclick: () => run(async () => (hook.value ? wb().notifySetUrl(hook.value) : { ok: true }), 'Saved.') }, 'Save')),
+    h('div', { class: 'set-actions' }, hook, h('button', { class: 'btn', type: 'button', onclick: () => saveHook(hook, note) }, 'Save'), note),
     h('div', { class: 'set-actions' }, h('label', { class: 'dim' }, h('input', { type: 'checkbox', checked: nview.enabled, disabled: !nview.hasUrl, onchange: (e) => run(() => wb().notifyEnable(e.target.checked), '') }), ' Send notifications'),
       h('button', { class: 'btn', type: 'button', disabled: !nview.hasUrl, onclick: () => run(() => wb().notifyTest(), 'Test message sent.') }, 'Send test'),
       nview.hasUrl && h('button', { class: 'btn', type: 'button', onclick: () => run(() => wb().notifyClear(), 'Removed.') }, 'Remove'), nmsg && h('span', { class: 'set-status', 'data-status': nmsg.ok ? 'good' : 'error' }, nmsg.text)));

@@ -130,6 +130,8 @@ app.whenReady().then(async () => {
     await js(`document.querySelector('.stage').scrollTo(0, 99999)`); await wait(300); await shot(`m6-trends-bottom-${t}`);
     trends.set({ enabled: false });
     rbxKey = false; rbxGroup = null; await go('#/group'); await wait(600); await shot(`m8-group-off-${t}`);
+    await js(`(() => { const k = document.querySelector('input[aria-label="Roblox API key"]'); const g = document.querySelector('input[aria-label="Group id"]'); k.value = 'x'.repeat(40); g.value = '42'; [...document.querySelectorAll('button')].find(b => b.textContent === 'Save').click(); })()`);
+    await wait(1200); console.log('GROUP-SAVE', await js(`[...document.querySelectorAll('.set-status')].map(e => e.dataset.status + ':' + e.textContent).join(' | ')`)); await shot(`m8-group-save-${t}`);
     rbxKey = true; rbxGroup = 42; await go('#/'); await wait(300); await go('#/group'); await wait(900); await shot(`m8-group-${t}`);
     await js(`document.querySelector('.stage').scrollTo(0, 99999)`); await wait(300); await shot(`m8-group-bottom-${t}`);
     await go('#/team'); await wait(500); await shot(`m9-team-off-${t}`); teamJoined = true; await go('#/'); await wait(300); await go('#/team'); await wait(800); await shot(`m9-team-${t}`); teamJoined = false;
