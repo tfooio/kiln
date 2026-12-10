@@ -23,7 +23,7 @@ function steps(r) {
   return [
     { done: r.rojo, title: 'Install Rojo', text: 'Install Rokit (it manages Rojo), then restart your terminal.', act: [['rokit', 'Get Rokit'], ['rojo', 'Guide']] },
     { done: r.rojoPinned, title: 'Pin Rojo to the project', text: 'In the project folder run: rokit add rojo-rbx/rojo' },
-    { done: r.rojoProject, title: 'Project file', text: 'Run "rojo init" in a new folder, or ask Claude to create default.project.json.' },
+    { done: r.rojoProject, title: 'Project file', text: 'Rojo needs a default.project.json in your game folder. Already have scripts? In Claude Code, in that folder, say: "Create a default.project.json for Rojo that matches this folder." Starting fresh? Open a terminal in a new empty folder and run: rojo init' },
     { done: r.rojoPlugin, title: 'Rojo plugin in Studio', text: 'Run "rojo plugin install", restart Studio, then Plugins > Rojo > Connect while "rojo serve" runs.' },
     { done: r.studioMcp, title: 'Studio MCP', text: 'Update Roblox Studio and open it once.', act: [['mcpdocs', 'Docs']] },
     { done: r.claudeKnows, title: 'Connect Claude to Studio', text: 'In Studio: Assistant > ... > Manage MCP Servers > Enable Studio as MCP server > Quick connect > Claude Code. Or run this in a terminal:', copy: CMD },
@@ -38,7 +38,7 @@ function detail(project) {
   const list = steps(res); const ready = list.filter((s) => s.done).length;
   const plug = (p) => h('div', { class: 'tk-row' }, h('div', { class: 'tk-main' }, h('div', { class: 'tk-name' }, p.name)), h('div', { class: 'tk-act' }, badge(res.plugins[p.key], 'Installed', 'Not found')));
   return h('div', {},
-    h('div', { class: 'panel set' }, h('h3', { class: 'set-title' }, 'Rojo and Studio connection'),
+    h('div', { class: 'panel set' }, h('h3', { class: 'set-title' }, `Rojo and Studio connection \u00b7 ${project.name || 'project'}`),
       h('p', { class: 'set-status', 'data-status': ready === list.length ? 'good' : 'idle' }, `${ready} of ${list.length} ready`),
       ...list.map((s, n) => h('div', { class: 'tk-row' }, h('div', { class: 'tk-main' }, h('div', { class: 'tk-name' }, `${n + 1}. ${s.title}`),
         !s.done && h('div', { class: 'dim' }, s.text), !s.done && s.copy && h('code', { class: 'dim' }, s.copy)),
