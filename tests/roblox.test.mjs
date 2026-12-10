@@ -71,3 +71,10 @@ test('usernames: batches ids, skips junk, fails soft', async () => {
   const m = await usernames([5, 5, -1, 'a', 6], f); assert.deepEqual(body.userIds, [5, 6]); assert.equal(m.get(5), 'Alice'); assert.equal(m.size, 1);
   assert.equal((await usernames([1], async () => { throw new Error('x'); })).size, 0);
 });
+
+test('keystore accepts a very long real-world key (Roblox keys are well over 600 characters) but still rejects junk and absurd sizes', () => {
+  const dir = tmp(); const safe = { isEncryptionAvailable: () => true, encryptString: (s) => Buffer.from(s), decryptString: (b) => b.toString() };
+  const ks = createKeystore({ file: path.join(dir, 'k.bin'), safeStorage: safe });
+  assert.equal(ks.set('A'.repeat(1200)).ok, true); assert.equal(ks.get().length, 1200);
+  assert.equal(ks.set('has space ' + 'a'.repeat(30)).ok, false); assert.equal(ks.set('short').ok, false); assert.equal(ks.set('a'.repeat(5000)).ok, false);
+});

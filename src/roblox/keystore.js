@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const VALID = /^[\x21-\x7e]{20,600}$/; // printable, no spaces
+const VALID = /^[\x21-\x7e]{20,4096}$/; // printable, no spaces; Roblox Open Cloud keys are long (well over 600 characters)
 
 function createKeystore({ file, safeStorage }) {
   const ok = () => { try { return Boolean(safeStorage?.isEncryptionAvailable()); } catch { return false; } };
