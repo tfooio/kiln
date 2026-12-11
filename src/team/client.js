@@ -18,10 +18,10 @@ function createTeam({ dir, memberKeys, ownerKeys, getAgents, fetchImpl = globalT
   let cur; try { cur = clean(JSON.parse(fs.readFileSync(file, 'utf8'))); } catch { cur = clean(); }
   let cache = { members: [], at: 0, error: '' };
   const save = () => { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(file, JSON.stringify(cur)); };
-  async function call(method, route, token, body) {
-    if (!cur.url) return { ok: false, error: 'Paste a team code first.' };
+  async function call(method, route, token, body, base = cur.url) {
+    if (!base) return { ok: false, error: 'Paste a team code first.' };
     try {
-      const res = await fetchImpl(cur.url + route, { method, headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body !== undefined ? { 'content-type': 'application/json' } : {}) }, body: body !== undefined ? JSON.stringify(body) : undefined, credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(15000) });
+      const res = await fetchImpl(base + route, { method, headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body !== undefined ? { 'content-type': 'application/json' } : {}) }, body: body !== undefined ? JSON.stringify(body) : undefined, credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(15000) });
       const data = await res.json().catch(() => ({}));
       return res.ok ? { ok: true, data } : { ok: false, status: res.status, error: res.status === 401 ? 'The relay refused your token.' : res.status === 403 ? 'That invite code is wrong or expired.' : res.status === 409 ? 'The team is full.' : `The relay answered ${res.status}.` };
     } catch { return { ok: false, error: 'Could not reach the relay.' }; }
@@ -34,16 +34,17 @@ function createTeam({ dir, memberKeys, ownerKeys, getAgents, fetchImpl = globalT
     async join(input) {
       if (!cur.name) return { ok: false, error: 'Type your name first.' };
       const u = unpackCode(input); if (!u) return { ok: false, error: 'That team code is not valid. Copy it again.' };
-      const prev = cur; let moved = false;
+      let next = cur;
       if (u.url) {
         const n = clean({ ...cur, url: u.url }); if (!n.url) return { ok: false, error: 'That team code is not valid. Copy it again.' };
         if (cur.joined && n.url !== cur.url) return { ok: false, error: 'You are in a team already. Leave it before joining another.' };
-        moved = n.url !== cur.url; cur = n;
+        next = n;
       }
-      const r = await call('POST', '/join', null, { code: u.code, name: cur.name }); // no token is sent to a relay we have not joined yet
-      if (!r.ok) { cur = prev; return r; }
-      if (moved) ownerKeys.clear(); // the owner token belongs to the old relay only
+      // The candidate relay is passed to this one call only; cur (and so every token-bearing call) is untouched until it answers ok.
+      const r = await call('POST', '/join', null, { code: u.code, name: cur.name }, next.url);
       if (!r.ok) return r;
+      if (next.url !== cur.url) ownerKeys.clear(); // the owner token belongs to the old relay only
+      cur = next;
       const k = memberKeys.set(r.data.token); if (!k.ok) return k;
       cur.joined = true; save(); return { ok: true };
     },
