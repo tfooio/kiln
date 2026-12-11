@@ -34,8 +34,15 @@ function createTeam({ dir, memberKeys, ownerKeys, getAgents, fetchImpl = globalT
     async join(input) {
       if (!cur.name) return { ok: false, error: 'Type your name first.' };
       const u = unpackCode(input); if (!u) return { ok: false, error: 'That team code is not valid. Copy it again.' };
-      if (u.url) { const n = clean({ ...cur, url: u.url }); if (!n.url) return { ok: false, error: 'That team code is not valid. Copy it again.' }; cur = n; save(); }
-      const r = await call('POST', '/join', null, { code: u.code, name: cur.name });
+      const prev = cur; let moved = false;
+      if (u.url) {
+        const n = clean({ ...cur, url: u.url }); if (!n.url) return { ok: false, error: 'That team code is not valid. Copy it again.' };
+        if (cur.joined && n.url !== cur.url) return { ok: false, error: 'You are in a team already. Leave it before joining another.' };
+        moved = n.url !== cur.url; cur = n;
+      }
+      const r = await call('POST', '/join', null, { code: u.code, name: cur.name }); // no token is sent to a relay we have not joined yet
+      if (!r.ok) { cur = prev; return r; }
+      if (moved) ownerKeys.clear(); // the owner token belongs to the old relay only
       if (!r.ok) return r;
       const k = memberKeys.set(r.data.token); if (!k.ok) return k;
       cur.joined = true; save(); return { ok: true };

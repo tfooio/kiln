@@ -72,3 +72,13 @@ test('team code: one pasted string carries the relay address and invite; bad cod
   const evil = 'KILN-' + Buffer.from(JSON.stringify({ u: 'http://evil.example', c: 'x' })).toString('base64url');
   assert.match((await b.join(evil)).error, /not valid/);
 });
+
+test('team code: cannot redirect a joined client, failed join keeps the old relay, moving relays drops the owner token', async () => {
+  const { mk } = await rig(); const owner = mk(); const a = mk();
+  owner.configure({ url: 'https://relay.example', name: 'O' }); owner.setOwnerToken(OWNER);
+  const code = (u, c) => 'KILN-' + Buffer.from(JSON.stringify({ u, c })).toString('base64url');
+  a.configure({ url: 'https://relay.example', name: 'Ann' }); a.setOwnerToken(OWNER);
+  assert.equal((await a.join(code('https://other.example', 'zzzzzzzzzz'))).ok, false); assert.equal(a.view().url, 'https://relay.example'); assert.equal(a.view().isOwner, true);
+  assert.equal((await a.join((await owner.invite()).teamCode)).ok, true);
+  assert.match((await a.join(code('https://other.example', 'x'))).error, /Leave it/); assert.equal(a.view().url, 'https://relay.example');
+});
