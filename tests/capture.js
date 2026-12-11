@@ -89,6 +89,8 @@ app.whenReady().then(async () => {
 
   const js = (code) => win.webContents.executeJavaScript(code);
   const shot = async (name) => { await wait(1100); fs.writeFileSync(path.join(out, `${name}.png`), (await win.webContents.capturePage()).toPNG()); };
+  win.webContents.on('console-message', (_e, ...a) => { const m = a.find((x) => typeof x === 'string' && x) || (a[0] && a[0].message) || ''; if (/error|undefined|null/i.test(m)) console.log('PAGE:', m.slice(0, 200)); });
+  window_onerror: win.webContents.executeJavaScript("addEventListener('error', (e) => console.error('ERR ' + e.message))").catch(() => {});
   const go = async (hash) => { await js(`location.hash = ${JSON.stringify(hash)}`); await wait(150); };
   const theme = async (t) => { nativeTheme.themeSource = t; await wait(150); };
   const results = {};
@@ -97,6 +99,7 @@ app.whenReady().then(async () => {
     await theme(t);
     await go('#/settings'); await shot(`m1-settings-empty-${t}`);
     await go('#/'); await shot(`m1-onboarding-${t}`);
+    for (const id of ['studio', 'team', 'toolkit']) { await go(`#/${id}`); await shot(`m1-noproject-${id}-${t}`); console.log('NOPROJECT-' + id, await js(`document.querySelector('main')?.innerText.slice(0, 60).replace(/\\n/g, ' | ')`)); }
   }
   store.add(path.join(root, 'examples', 'empty'));
   const sampleDir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-cap-proj-')), 'sample');

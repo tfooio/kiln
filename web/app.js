@@ -286,9 +286,12 @@ function show(next, dir) {
   enter(next.el, { dx: dir * 36 });
 }
 
+// Pages that do not need a project folder, so a new user can set up Studio, the Toolkit and the team before adding one.
+const NO_PROJECT_OK = new Set(['studio', 'toolkit', 'team', 'group', 'trends']);
+const STUB = { name: 'No project yet', index: 0, missing: [], tasks: [], assets: [], skipped: { tasks: 0, assets: 0 }, agents: [] };
 function route() {
-  const project = state.projects[state.index];
   const [, pid, key] = location.hash.split('/');
+  const project = state.projects[state.index] || (NO_PROJECT_OK.has(pid) ? STUB : undefined);
   if (pid === 'settings' || !project) {
     setActive(pid === 'settings' ? 'settings' : 'home');
     state.list = pid === 'settings' ? state.list : '';
@@ -321,7 +324,7 @@ function onData(prevNames) {
   state.index = Math.max(0, Math.min(state.index, state.projects.length - 1));
   if (state.projects.map((p) => p.name).join('\n') !== prevNames) paintProjects();
   paintStats();
-  if (!current || current.update(state.projects[state.index]) === false) route();
+  if (!current || current.update(state.projects[state.index] || STUB) === false) route();
 }
 
 function paintStatus(ok, at) {
@@ -349,7 +352,7 @@ async function poll() {
 paintProjects();
 window.workbench.version().then((v) => { state.version = v; });
 window.workbench.updateState().then((u) => { state.update = u; paintBanner(); });
-window.workbench.onUpdate((u) => { state.update = u; paintBanner(); current?.update?.(state.projects[state.index]); });
+window.workbench.onUpdate((u) => { state.update = u; paintBanner(); current?.update?.(state.projects[state.index] || STUB); });
 addEventListener('kiln:refresh', poll);
 addEventListener('hashchange', route);
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && current?.kind === 'detail') goBack(); });
