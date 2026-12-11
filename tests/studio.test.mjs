@@ -40,3 +40,14 @@ test('plugin import: copies real model files, skips duplicates, fakes, odd names
   assert.deepEqual(r.copied.sort(), ['Good.rbxm', 'Xml.rbxmx']); assert.deepEqual(r.skipped.map((s) => s.name).sort(), ['Dup.rbxm', 'fake.rbxm', 'missing.rbxm', 'run.exe']);
   assert.equal(fs.readFileSync(path.join(dest, 'Dup.rbxm'), 'utf8'), 'mine');
 });
+
+test('studio check: finds default.project.json one folder down and under games/<name>, ignores node_modules and deeper', () => {
+  const home = tmp(); const la = tmp();
+  const mk = (rel) => { const p = path.join(home, 'g', ...rel); w(p, '{}'); return path.join(home, 'g'); };
+  const probe = () => check({ home, localAppData: la, projectDir: path.join(home, 'g') }).rojoProject;
+  assert.equal((fs.mkdirSync(path.join(home, 'g'), { recursive: true }), probe()), false);
+  mk(['node_modules', 'x', 'default.project.json']); assert.equal(probe(), false);
+  mk(['a', 'b', 'c', 'default.project.json']); assert.equal(probe(), false);
+  mk(['games', 'throw', 'default.project.json']); assert.equal(probe(), true);
+  fs.rmSync(path.join(home, 'g', 'games'), { recursive: true }); mk(['sub', 'default.project.json']); assert.equal(probe(), true);
+});
