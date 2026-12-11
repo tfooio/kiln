@@ -1,5 +1,6 @@
 import { h } from '../lib/dom.js';
 import { confirmDialog } from '../lib/dialog.js';
+import { flash } from '../lib/toast.js';
 
 const wb = () => window.workbench;
 const refresh = () => window.dispatchEvent(new Event('kiln:refresh'));
@@ -11,7 +12,7 @@ async function load(index, done) {
   try { res = await wb().studioCheck(index); forIndex = index; } finally { loading = false; }
   done();
 }
-const CMD = 'claude mcp add Roblox_Studio -- cmd.exe /c "%LOCALAPPDATA%\\Roblox\\mcp.bat"';
+const CMD = 'claude mcp add --scope user Roblox_Studio -- cmd.exe /c "%LOCALAPPDATA%\\Roblox\\mcp.bat"';
 const PLUGINS = [
   { key: 'framewisp', name: 'Framewisp', fn: 'FramewispMCP', use: 'Figma design to Roblox UI, plus layout fixes.' },
   { key: 'vfx', name: 'VFX Studio', fn: 'VFXStudioMCP', use: 'Particle effects with textures, curves and preview.' },
@@ -44,7 +45,7 @@ function detail(project) {
         !s.done && h('div', { class: 'dim' }, s.text), !s.done && s.copy && h('code', { class: 'dim' }, s.copy)),
         h('div', { class: 'tk-act' }, badge(s.done, 'Ready', 'To do'),
           ...(!s.done ? (s.act || []) : []).map(([w, label]) => h('button', { class: 'btn', type: 'button', onclick: () => wb().studioOpen(w) }, label)),
-          !s.done && s.copy && h('button', { class: 'btn', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(s.copy); copied = 'Copied'; } catch { copied = 'Copy failed'; } refresh(); } }, copied || 'Copy')))),
+          !s.done && s.copy && h('button', { class: 'btn', type: 'button', onclick: async () => { copied = (await wb().studioCopy('studio-mcp')) ? 'Copied' : 'Copy failed'; flash(copied === 'Copied' ? 'good' : 'error', copied === 'Copied' ? 'Command copied. Paste it into a terminal.' : 'Could not copy. Select the command and copy it by hand.'); refresh(); } }, copied || 'Copy')))),
       h('div', { class: 'set-actions' }, h('button', { class: 'btn', type: 'button', onclick: () => { res = null; refresh(); } }, 'Check again'))),
     h('div', { class: 'panel set' }, h('h3', { class: 'set-title' }, 'Studio plugins'),
       ...PLUGINS.map(plug),

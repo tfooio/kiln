@@ -1,4 +1,4 @@
-const { app, dialog, ipcMain, shell } = require('electron');
+const { app, clipboard, dialog, ipcMain, shell } = require('electron');
 const { loadAll } = require('./projects');
 const { setName } = require('./agents/names');
 const hooks = require('./hooks/settings');
@@ -173,6 +173,9 @@ function registerIpc({ store, updater, getWindow, scanner, settingsFile, command
     if (r.canceled || !r.filePaths.length) return { ok: true, copied: [], skipped: [] };
     return { ok: true, ...copyPlugins({ files: r.filePaths.slice(0, 20), destDir: path.join(la, 'Roblox', 'Plugins') }) };
   });
+  // The page names which command to copy; the text lives here, so the page cannot put anything else on the clipboard.
+  const copyable = { 'studio-mcp': 'claude mcp add --scope user Roblox_Studio -- cmd.exe /c "%LOCALAPPDATA%\\Roblox\\mcp.bat"' };
+  ipcMain.handle('studio:copy', (_e, which) => { const t = copyable[which]; if (!t) return false; clipboard.writeText(t); return true; });
   const studioLinks = { mcpdocs: 'https://create.roblox.com/docs/studio/mcp', rojo: 'https://rojo.space/docs/v7/getting-started/installation/', rokit: 'https://github.com/rojo-rbx/rokit/releases/latest' };
   ipcMain.handle('studio:open', (_e, which) => { if (which === 'plugins') { const d = path.join(process.env.LOCALAPPDATA || '', 'Roblox', 'Plugins'); if (!process.env.LOCALAPPDATA) return false; shell.openPath(d); return true; } const u = studioLinks[which]; if (!u) return false; shell.openExternal(u); return true; });
   ipcMain.handle('toolkit:get', () => {
