@@ -82,3 +82,9 @@ test('team code: cannot redirect a joined client, failed join keeps the old rela
   assert.equal((await a.join((await owner.invite()).teamCode)).ok, true);
   assert.match((await a.join(code('https://other.example', 'x'))).error, /Leave it/); assert.equal(a.view().url, 'https://relay.example');
 });
+
+test('configure: a relay address without https:// is accepted; http or junk is refused and keeps the old one', async () => {
+  const { mk } = await rig(); const t = mk();
+  assert.equal(t.configure({ url: 'kiln-team-relay.x.workers.dev/' }).ok, true); assert.equal(t.view().url, 'https://kiln-team-relay.x.workers.dev');
+  assert.equal(t.configure({ url: 'http://evil.example' }).ok, false); assert.equal(t.configure({ url: 'not a url' }).ok, false); assert.equal(t.view().url, 'https://kiln-team-relay.x.workers.dev');
+});

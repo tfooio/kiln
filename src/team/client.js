@@ -28,7 +28,12 @@ function createTeam({ dir, memberKeys, ownerKeys, getAgents, fetchImpl = globalT
   }
   return {
     view: () => ({ url: cur.url, name: cur.name, sharing: cur.sharing, joined: cur.joined, isOwner: ownerKeys.has(), members: cache.members, at: cache.at, error: cache.error }),
-    configure(p) { cur = clean({ ...cur, url: p?.url || cur.url, name: p?.name ?? cur.name }); save(); return { ok: true }; },
+    configure(p) {
+      const raw = typeof p?.url === 'string' ? p.url.trim() : ''; const url = raw && !/^[a-z]+:\/\//i.test(raw) ? 'https://' + raw : raw; // allow a pasted address without https://
+      const next = clean({ ...cur, url: url || cur.url, name: p?.name ?? cur.name });
+      if (url && next.url !== url.replace(/\/+$/, '').slice(0, 200)) return { ok: false, error: 'That address is not valid. It should look like https://kiln-team-relay.name.workers.dev' };
+      cur = next; save(); return { ok: true };
+    },
     setSharing(on) { cur.sharing = Boolean(on) && cur.joined; save(); return { ok: true }; },
     setOwnerToken: (t) => ownerKeys.set(t),
     async join(input) {
