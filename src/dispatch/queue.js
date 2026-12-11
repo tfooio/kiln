@@ -35,7 +35,7 @@ function createQueue({ file, limit = () => 2, canStart = () => true, launch = st
         t.finishedAt = Date.now();
         if (r.error || r.code !== 0) { t.status = 'failed'; t.note = r.error || `Claude Code exited with code ${r.code}.`; }
         else if (r.result?.isError) { t.status = 'failed'; t.note = `Claude Code reported an error (${r.result.subtype || 'unknown'}).`; }
-        else if (r.result?.denials > 0 && t.purpose !== 'retro') { t.status = 'needs-input'; t.note = `${r.result.denials} action(s) were refused by the permission mode. Re-run in Edit mode or do it yourself.`; }
+        else if (r.result?.denials > 0 && t.purpose !== 'retro') { t.status = 'needs-input'; t.note = `${r.result.denials} action(s) were refused by the permission mode${r.result.denied?.length ? ` (${r.result.denied.join(', ')})` : ''}. Re-run in Edit mode or do it yourself.`; }
         else t.status = 'done';
         if (onTask && t.purpose !== 'retro') { try { onTask(t); } catch { /* best effort */ } }
         if (r.limits && onLimits) { try { onLimits(r.limits); } catch { /* best effort */ } }

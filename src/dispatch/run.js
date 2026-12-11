@@ -48,7 +48,7 @@ function start({ bin, preArgs = [], cwd, task, ...opts }) {
         const w = d.rate_limit_info?.unifiedWindows; const one = (x) => (x && Number.isFinite(x.utilization) && Number.isFinite(x.resetsAt) ? { used_percentage: x.utilization * 100, resets_at: x.resetsAt } : undefined);
         if (w) limits = { rate_limits: { five_hour: one(w.five_hour), seven_day: one(w.seven_day) } };
       }
-      if (d.type === 'result') result = { isError: d.is_error === true, subtype: d.subtype || null, turns: d.num_turns ?? null, text: typeof d.result === 'string' ? d.result.slice(0, 20000) : null, denials: Array.isArray(d.permission_denials) ? d.permission_denials.length : 0 };
+      if (d.type === 'result') result = { isError: d.is_error === true, subtype: d.subtype || null, turns: d.num_turns ?? null, text: typeof d.result === 'string' ? d.result.slice(0, 20000) : null, denials: Array.isArray(d.permission_denials) ? d.permission_denials.length : 0, denied: Array.isArray(d.permission_denials) ? [...new Set(d.permission_denials.map((x) => x.tool_name).filter(Boolean))].slice(0, 5) : [] };
     } catch { /* not a JSON line */ }
   };
   child.stdout.on('data', (c) => { buf += c; const parts = buf.split('\n'); buf = parts.pop(); parts.forEach(onLine); });
