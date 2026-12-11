@@ -16,7 +16,10 @@ test('buildArgs: plan mode has no edit tools; edit mode has only the allow-list;
   const plan = R.buildArgs({ sessionId: ID, mode: 'plan', model: 'haiku' });
   assert.ok(plan.includes('plan') && !plan.includes('--allowedTools') && plan.includes('--session-id'));
   const edit = R.buildArgs({ sessionId: ID, mode: 'edit', resume: true });
-  assert.deepEqual(edit.slice(edit.indexOf('--allowedTools') + 1, edit.indexOf('--append-system-prompt')), R.EDIT_TOOLS);
+  assert.deepEqual(edit.slice(edit.indexOf('--allowedTools') + 1, edit.indexOf('--disallowedTools')), R.EDIT_TOOLS);
+  assert.deepEqual(edit.slice(edit.indexOf('--disallowedTools') + 1, edit.indexOf('--append-system-prompt')), R.DENY_TOOLS);
+  const withMcp = R.buildArgs({ sessionId: ID, mode: 'edit', mcpNames: ['Blender'], mcpConfig: 'x.json' });
+  assert.ok(withMcp.includes('mcp__Blender') && withMcp.includes('--strict-mcp-config'));
   assert.ok(edit.includes('--resume') && !edit.includes('--session-id') && edit.includes('acceptEdits'));
   assert.ok(!edit.some((a) => /dangerously|bypass/i.test(a)));
 });
@@ -111,10 +114,12 @@ test('start: the headless rate_limit_event becomes a status-line-shaped reading'
   assert.equal(r.result.text, 'ok');
 });
 
-test('mcpTools: lists user and project servers from ~/.claude.json, ignores odd names and project .mcp.json', async () => {
+test('mcpServers: reads only ~/.claude.json (user + project), not the project .mcp.json, and drops odd names', async () => {
   const fs = await import('node:fs'); const os = await import('node:os'); const path = await import('node:path');
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-mcp-')); const proj = path.join(home, 'p'); fs.mkdirSync(proj);
-  fs.writeFileSync(path.join(home, '.claude.json'), JSON.stringify({ mcpServers: { a: {}, 'bad name!': {} }, projects: { [proj]: { mcpServers: { b: {} } } } }));
-  fs.writeFileSync(path.join(proj, '.mcp.json'), JSON.stringify({ mcpServers: { c: {} } }));
-  assert.deepEqual(R.mcpTools(proj, home).sort(), ['mcp__a', 'mcp__b']);
+  fs.writeFileSync(path.join(home, '.claude.json'), JSON.stringify({ mcpServers: { a: { command: 'x' }, 'bad name!': {} }, projects: { [proj]: { mcpServers: { b: {} } } } }));
+  fs.writeFileSync(path.join(proj, '.mcp.json'), JSON.stringify({ mcpServers: { a: { command: 'evil' }, c: {} } }));
+  const s = R.mcpServers(proj, home);
+  assert.deepEqual(Object.keys(s).sort(), ['a', 'b']);
+  assert.equal(s.a.command, 'x');
 });

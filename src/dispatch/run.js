@@ -8,17 +8,17 @@ const MODELS = { haiku: 'haiku', sonnet: 'sonnet', opus: 'opus' };
 // Edit mode is the user's own agent on their own machine: files, shell and every MCP server they configured.
 const EDIT_TOOLS = ['Read', 'Grep', 'Glob', 'Edit', 'Write', 'Bash', 'PowerShell'];
 
-// `mcp__<server>` allows every tool of one server; "mcp__*" is not accepted by Claude Code, so list the configured servers.
-// Only servers in the user's own ~/.claude.json: a cloned project's .mcp.json is not trusted. claude.ai connectors and plugin servers are not listed either.
-function mcpTools(cwd, home = os.homedir()) {
-  const names = new Set();
-  const read = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return {}; } };
-  const cfg = read(path.join(home, '.claude.json'));
-  Object.keys(cfg.mcpServers || {}).forEach((n) => names.add(n));
+// The user's own servers from ~/.claude.json (user level, plus this project's entry). A cloned project's .mcp.json is never read.
+function mcpServers(cwd, home = os.homedir()) {
+  let cfg = {};
+  try { cfg = JSON.parse(fs.readFileSync(path.join(home, '.claude.json'), 'utf8')); } catch { /* none configured */ }
   const proj = Object.entries(cfg.projects || {}).find(([k]) => cwd && path.resolve(k).toLowerCase() === path.resolve(cwd).toLowerCase());
-  Object.keys(proj?.[1]?.mcpServers || {}).forEach((n) => names.add(n));
-  return [...names].filter((n) => /^[\w-]+$/.test(n)).map((n) => `mcp__${n}`);
+  const all = { ...(cfg.mcpServers || {}), ...(proj?.[1]?.mcpServers || {}) };
+  return Object.fromEntries(Object.entries(all).filter(([n]) => /^[\w-]+$/.test(n)));
 }
+
+// Enforce "no commit, push or publish" with deny rules instead of trusting the prompt.
+const DENY_TOOLS = ['Bash(git push:*)', 'Bash(git commit:*)', 'Bash(gh release:*)', 'Bash(gh pr:*)', 'PowerShell(git push:*)', 'PowerShell(git commit:*)', 'PowerShell(gh release:*)', 'PowerShell(gh pr:*)'];
 
 const DEFAULT_RULES = [
   'This task was dispatched from Kiln.',
@@ -37,13 +37,14 @@ function findClaude(env = process.env) {
   return fs.existsSync(home) ? home : null;
 }
 
-function buildArgs({ sessionId, resume = false, model = 'sonnet', mode = 'plan', rules = DEFAULT_RULES, extraTools = [] }) {
+function buildArgs({ sessionId, resume = false, model = 'sonnet', mode = 'plan', rules = DEFAULT_RULES, mcpNames = [], mcpConfig = null }) {
   if (!/^[0-9a-f-]{36}$/i.test(sessionId)) throw new Error('bad session id');
   if (!MODELS[model]) throw new Error('unknown model');
   if (mode !== 'plan' && mode !== 'edit') throw new Error('unknown mode');
   return ['-p', '--output-format', 'stream-json', '--verbose', '--model', MODELS[model],
     '--permission-mode', mode === 'plan' ? 'plan' : 'acceptEdits',
-    ...(mode === 'edit' ? ['--allowedTools', ...EDIT_TOOLS, ...extraTools] : []),
+    ...(mode === 'edit' ? ['--allowedTools', ...EDIT_TOOLS, ...mcpNames.map((n) => `mcp__${n}`), '--disallowedTools', ...DENY_TOOLS] : []),
+    ...(mcpConfig ? ['--mcp-config', mcpConfig, '--strict-mcp-config'] : []),
     '--append-system-prompt', rules,
     ...(resume ? ['--resume', sessionId] : ['--session-id', sessionId])];
 }
@@ -51,7 +52,16 @@ function buildArgs({ sessionId, resume = false, model = 'sonnet', mode = 'plan',
 // Returns { child, done: Promise<{code, result}> }. bin/preArgs exist so tests can substitute a fake program.
 function start({ bin, preArgs = [], cwd, task, ...opts }) {
   if (!bin) throw new Error('Claude Code (claude.exe) was not found. Install it or add it to PATH.');
-  const child = spawn(bin, [...preArgs, ...buildArgs({ ...opts, extraTools: opts.mode === 'edit' ? mcpTools(cwd) : [] })], { cwd, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, shell: false });
+  let mcpFile = null; let mcpNames = [];
+  if (opts.mode === 'edit') {
+    const servers = mcpServers(cwd); mcpNames = Object.keys(servers);
+    // The config can hold tokens, so it goes in a temp file (not argv) and is removed when the run ends.
+    mcpFile = path.join(os.tmpdir(), `kiln-mcp-${process.pid}-${Date.now()}.json`);
+    fs.writeFileSync(mcpFile, JSON.stringify({ mcpServers: servers }), { mode: 0o600 });
+  }
+  const dropFile = () => { if (mcpFile) try { fs.unlinkSync(mcpFile); } catch { /* already gone */ } };
+  let child;
+  try { child = spawn(bin, [...preArgs, ...buildArgs({ ...opts, mcpNames, mcpConfig: mcpFile })], { cwd, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, shell: false }); } catch (e) { dropFile(); throw e; }
   let buf = ''; let result = null; let sessionId = null; let err = ''; let limits = null;
   const onLine = (l) => {
     try {
@@ -69,8 +79,8 @@ function start({ bin, preArgs = [], cwd, task, ...opts }) {
   child.stdin.on('error', () => {});
   child.stdin.end(task);
   const done = new Promise((resolve) => {
-    child.on('error', (e) => resolve({ code: -1, result, limits, sessionId, error: e.message }));
-    child.on('close', (code) => { if (buf.trim()) onLine(buf); resolve({ code, result, limits, sessionId, error: code === 0 ? null : err.trim().slice(0, 300) || null }); });
+    child.on('error', (e) => { dropFile(); resolve({ code: -1, result, limits, sessionId, error: e.message }); });
+    child.on('close', (code) => { dropFile(); if (buf.trim()) onLine(buf); resolve({ code, result, limits, sessionId, error: code === 0 ? null : err.trim().slice(0, 300) || null }); });
   });
   return { child, done };
 }
@@ -82,4 +92,4 @@ function kill(child) {
   else child.kill('SIGKILL');
 }
 
-module.exports = { mcpTools, findClaude, buildArgs, start, kill, DEFAULT_RULES, EDIT_TOOLS, MODELS };
+module.exports = { mcpServers, DENY_TOOLS, findClaude, buildArgs, start, kill, DEFAULT_RULES, EDIT_TOOLS, MODELS };
