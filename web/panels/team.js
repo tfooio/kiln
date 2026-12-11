@@ -20,16 +20,16 @@ function setup(d) {
   const code = h('input', { class: 'rename tr-in', type: 'text', placeholder: 'Paste the team code your friend sent', 'aria-label': 'Team code', autocomplete: 'off' });
   const url = h('input', { class: 'rename tr-in', type: 'text', value: d.url, placeholder: 'https://kiln-team-relay.<you>.workers.dev', 'aria-label': 'Relay address' });
   const owner = h('input', { class: 'rename tr-in', type: 'password', placeholder: d.isOwner ? 'Owner token saved (type to replace)' : 'Owner token', autocomplete: 'off', 'aria-label': 'Owner token' });
-  const mkInvite = () => act(async () => { const r = await wb().teamInvite(); invite = r.ok ? r.teamCode : ''; return r; }, 'Team code copied. Send it to your friend.');
   return h('div', {}, h('div', { class: 'panel set' }, h('h3', { class: 'set-title' }, 'Join a team'),
     h('p', { class: 'dim' }, 'Ask the person who runs the team for a team code. Paste it here, type your name, press Join.'),
     h('div', { class: 'set-actions' }, code), h('div', { class: 'set-actions' }, name,
       h('button', { class: 'btn primary', type: 'button', disabled: busy, onclick: () => act(async () => { await wb().teamSet({ name: name.value }); return wb().teamJoin(code.value); }, 'You joined the team.') }, 'Join')),
     msg && h('p', { class: 'set-status', 'data-status': 'good' }, msg), err && h('p', { class: 'set-status', 'data-status': 'error' }, err)),
-  h('details', { class: 'panel set fold' }, h('summary', {}, 'I run the team (invite friends)'),
-    h('p', { class: 'dim' }, 'One person sets this up once: deploy the relay (the relay folder in the Kiln repo has the steps), then paste its address and owner token here. After that, one button makes a team code for each friend.'),
-    h('div', { class: 'set-actions' }, url), h('div', { class: 'set-actions' }, owner, h('button', { class: 'btn', type: 'button', disabled: busy, onclick: () => act(async () => { await wb().teamSet({ url: url.value }); return owner.value ? wb().teamOwnerToken(owner.value) : { ok: true }; }, 'Saved.') }, 'Save')),
-    d.isOwner && h('div', { class: 'set-actions' }, h('button', { class: 'btn primary', type: 'button', disabled: busy, onclick: mkInvite }, 'Make a team code for a friend'), invite && h('span', { class: 'mono' }, 'Copied. Valid 10 minutes, one friend.'))));
+  h('div', { class: 'panel set' }, h('h3', { class: 'set-title' }, 'Start a team (invite friends)'),
+    h('p', { class: 'dim' }, 'Set up once: paste the relay address and owner token, then press the button. It checks them with the relay and copies a team code for your first friend.'),
+    h('div', { class: 'set-actions' }, url), h('div', { class: 'set-actions' }, owner),
+    h('p', { class: 'set-status', 'data-status': d.isOwner ? 'good' : 'idle' }, d.isOwner ? 'Owner token saved on this PC.' : 'No owner token saved yet.'),
+    h('div', { class: 'set-actions' }, h('button', { class: 'btn primary', type: 'button', disabled: busy, onclick: () => act(async () => { await wb().teamSet({ url: url.value }); if (owner.value) { const k = await wb().teamOwnerToken(owner.value); if (!k.ok) return k; } return wb().teamInvite(); }, 'It works. Team code copied. Send it to your friend.') }, d.isOwner ? 'Make a team code for a friend' : 'Save and make a team code'))));
 }
 
 function members(d) {
