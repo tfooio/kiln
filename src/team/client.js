@@ -5,13 +5,21 @@ const { sanitize } = require('./status');
 
 const clean = (o = {}) => ({ url: typeof o.url === 'string' && /^https:\/\/[^\s]+$/.test(o.url.trim()) ? o.url.trim().replace(/\/+$/, '').slice(0, 200) : '', name: typeof o.name === 'string' ? o.name.trim().slice(0, 30) : '', sharing: o.sharing === true, joined: o.joined === true });
 
+// A team code packs the relay address and a one-time invite code into one string a friend can paste: KILN-<base64url json>.
+const packCode = (url, code) => 'KILN-' + Buffer.from(JSON.stringify({ u: url, c: code })).toString('base64url');
+function unpackCode(text) {
+  const t = String(text ?? '').trim();
+  if (!t.startsWith('KILN-')) return { code: t };
+  try { const o = JSON.parse(Buffer.from(t.slice(5), 'base64url').toString('utf8')); return { url: String(o.u || ''), code: String(o.c || '') }; } catch { return null; }
+}
+
 function createTeam({ dir, memberKeys, ownerKeys, getAgents, fetchImpl = globalThis.fetch }) {
   const file = path.join(dir, 'team.json');
   let cur; try { cur = clean(JSON.parse(fs.readFileSync(file, 'utf8'))); } catch { cur = clean(); }
   let cache = { members: [], at: 0, error: '' };
   const save = () => { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(file, JSON.stringify(cur)); };
   async function call(method, route, token, body) {
-    if (!cur.url) return { ok: false, error: 'Enter the relay URL first.' };
+    if (!cur.url) return { ok: false, error: 'Paste a team code first.' };
     try {
       const res = await fetchImpl(cur.url + route, { method, headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body !== undefined ? { 'content-type': 'application/json' } : {}) }, body: body !== undefined ? JSON.stringify(body) : undefined, credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(15000) });
       const data = await res.json().catch(() => ({}));
@@ -23,14 +31,16 @@ function createTeam({ dir, memberKeys, ownerKeys, getAgents, fetchImpl = globalT
     configure(p) { cur = clean({ ...cur, url: p?.url ?? cur.url, name: p?.name ?? cur.name }); save(); return { ok: true }; },
     setSharing(on) { cur.sharing = Boolean(on) && cur.joined; save(); return { ok: true }; },
     setOwnerToken: (t) => ownerKeys.set(t),
-    async join(code) {
-      if (!cur.name) return { ok: false, error: 'Choose a display name first.' };
-      const r = await call('POST', '/join', null, { code: String(code ?? '').trim(), name: cur.name });
+    async join(input) {
+      if (!cur.name) return { ok: false, error: 'Type your name first.' };
+      const u = unpackCode(input); if (!u) return { ok: false, error: 'That team code is not valid. Copy it again.' };
+      if (u.url) { const n = clean({ ...cur, url: u.url }); if (!n.url) return { ok: false, error: 'That team code is not valid. Copy it again.' }; cur = n; save(); }
+      const r = await call('POST', '/join', null, { code: u.code, name: cur.name });
       if (!r.ok) return r;
       const k = memberKeys.set(r.data.token); if (!k.ok) return k;
       cur.joined = true; save(); return { ok: true };
     },
-    invite: async () => { const t = ownerKeys.get(); if (!t) return { ok: false, error: 'Enter the owner token first.' }; const r = await call('POST', '/invite', t, {}); return r.ok ? { ok: true, code: r.data.code } : r; },
+    invite: async () => { const t = ownerKeys.get(); if (!t) return { ok: false, error: 'Enter the owner token first.' }; const r = await call('POST', '/invite', t, {}); return r.ok ? { ok: true, code: r.data.code, teamCode: packCode(cur.url, r.data.code) } : r; },
     async remove(id) { const t = ownerKeys.get(); if (!t) return { ok: false, error: 'Enter the owner token first.' }; return call('DELETE', `/member?id=${encodeURIComponent(String(id))}`, t); },
     async leave() { const t = memberKeys.get(); if (t) await call('DELETE', '/me', t); memberKeys.clear(); cur.joined = false; cur.sharing = false; cache = { members: [], at: 0, error: '' }; save(); return { ok: true }; },
     async tick() {

@@ -132,7 +132,7 @@ function registerIpc({ store, updater, getWindow, scanner, settingsFile, command
   ipcMain.handle('team:join', async (_e, code) => { const r = await team.join(code); if (r.ok) await team.tick(); return r; });
   ipcMain.handle('team:sharing', (_e, on) => team.setSharing(on));
   ipcMain.handle('team:owner-token', (_e, key) => team.setOwnerToken(key));
-  ipcMain.handle('team:invite', () => team.invite());
+  ipcMain.handle('team:invite', async () => { const r = await team.invite(); if (r.ok) clipboard.writeText(r.teamCode); return r; });
   ipcMain.handle('team:remove', (_e, id) => team.remove(id));
   ipcMain.handle('team:leave', () => team.leave());
   ipcMain.handle('team:refresh', async () => { await team.tick(); return team.view(); });

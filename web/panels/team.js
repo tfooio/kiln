@@ -16,16 +16,20 @@ function summary(project) {
 }
 
 function setup(d) {
-  const url = h('input', { class: 'rename tr-in', type: 'text', value: d.url, placeholder: 'https://kiln-team-relay.<you>.workers.dev', 'aria-label': 'Relay URL' });
-  const name = h('input', { class: 'rename name-in', type: 'text', maxlength: '30', value: d.name, placeholder: 'Your display name', 'aria-label': 'Display name' });
-  const code = h('input', { class: 'rename name-in', type: 'text', maxlength: '10', placeholder: 'Invite code', 'aria-label': 'Invite code', autocomplete: 'off' });
-  const owner = h('input', { class: 'rename tr-in', type: 'password', placeholder: d.isOwner ? 'Owner token saved (type to replace)' : 'Owner token (only if you deployed the relay)', autocomplete: 'off', 'aria-label': 'Owner token' });
-  return h('div', { class: 'panel set' }, h('h3', { class: 'set-title' }, 'Join a team'),
-    h('p', { class: 'dim' }, 'One person deploys the relay (see the relay folder in the Kiln repo) and sends each friend its URL and a one-time invite code. Nothing is sent until you join and turn sharing on.'),
-    h('div', { class: 'set-actions' }, url, name), h('div', { class: 'set-actions' }, code,
-      h('button', { class: 'btn primary', type: 'button', disabled: busy, onclick: () => act(async () => { await wb().teamSet({ url: url.value, name: name.value }); return wb().teamJoin(code.value); }, 'Joined.') }, 'Join')),
-    h('div', { class: 'set-actions' }, owner, h('button', { class: 'btn', type: 'button', disabled: busy, onclick: () => act(async () => { await wb().teamSet({ url: url.value, name: name.value }); return owner.value ? wb().teamOwnerToken(owner.value) : { ok: true }; }, 'Saved.') }, 'Save owner token')),
-    msg && h('p', { class: 'set-status', 'data-status': 'good' }, msg), err && h('p', { class: 'set-status', 'data-status': 'error' }, err));
+  const name = h('input', { class: 'rename name-in', type: 'text', maxlength: '30', value: d.name, placeholder: 'Your name', 'aria-label': 'Your name' });
+  const code = h('input', { class: 'rename tr-in', type: 'text', placeholder: 'Paste the team code your friend sent', 'aria-label': 'Team code', autocomplete: 'off' });
+  const url = h('input', { class: 'rename tr-in', type: 'text', value: d.url, placeholder: 'https://kiln-team-relay.<you>.workers.dev', 'aria-label': 'Relay address' });
+  const owner = h('input', { class: 'rename tr-in', type: 'password', placeholder: d.isOwner ? 'Owner token saved (type to replace)' : 'Owner token', autocomplete: 'off', 'aria-label': 'Owner token' });
+  const mkInvite = () => act(async () => { const r = await wb().teamInvite(); invite = r.ok ? r.teamCode : ''; return r; }, 'Team code copied. Send it to your friend.');
+  return h('div', {}, h('div', { class: 'panel set' }, h('h3', { class: 'set-title' }, 'Join a team'),
+    h('p', { class: 'dim' }, 'Ask the person who runs the team for a team code. Paste it here, type your name, press Join.'),
+    h('div', { class: 'set-actions' }, code), h('div', { class: 'set-actions' }, name,
+      h('button', { class: 'btn primary', type: 'button', disabled: busy, onclick: () => act(async () => { await wb().teamSet({ name: name.value }); return wb().teamJoin(code.value); }, 'You joined the team.') }, 'Join')),
+    msg && h('p', { class: 'set-status', 'data-status': 'good' }, msg), err && h('p', { class: 'set-status', 'data-status': 'error' }, err)),
+  h('details', { class: 'panel set fold' }, h('summary', {}, 'I run the team (invite friends)'),
+    h('p', { class: 'dim' }, 'One person sets this up once: deploy the relay (the relay folder in the Kiln repo has the steps), then paste its address and owner token here. After that, one button makes a team code for each friend.'),
+    h('div', { class: 'set-actions' }, url), h('div', { class: 'set-actions' }, owner, h('button', { class: 'btn', type: 'button', disabled: busy, onclick: () => act(async () => { await wb().teamSet({ url: url.value }); return owner.value ? wb().teamOwnerToken(owner.value) : { ok: true }; }, 'Saved.') }, 'Save')),
+    d.isOwner && h('div', { class: 'set-actions' }, h('button', { class: 'btn primary', type: 'button', disabled: busy, onclick: mkInvite }, 'Make a team code for a friend'), invite && h('span', { class: 'mono' }, 'Copied. Valid 10 minutes, one friend.'))));
 }
 
 function members(d) {
@@ -33,8 +37,8 @@ function members(d) {
     h('label', { class: 'dim' }, h('input', { type: 'checkbox', checked: d.sharing, onchange: (e) => act(() => wb().teamSharing(e.target.checked)) }), ' Share my agents\' status with the team'),
     h('p', { class: 'dim' }, 'Shared: agent name, area, working/idle/done, and model. Never shared: prompts, tasks, files, paths, tokens or usage.'),
     h('div', { class: 'set-actions' }, h('button', { class: 'btn', type: 'button', onclick: async () => { if (await confirmDialog({ title: 'Leave the team?', yes: 'Leave', body: [h('p', {}, 'Your status is removed from the relay and you will need a new invite code to rejoin.')] })) act(() => wb().teamLeave()); } }, 'Leave team'),
-      d.isOwner && h('button', { class: 'btn', type: 'button', disabled: busy, onclick: async () => { const r = await wb().teamInvite(); invite = r.ok ? r.code : ''; err = r.ok ? '' : r.error; refresh(); } }, 'New invite code'),
-      invite && h('span', { class: 'mono' }, `${invite} (valid 10 minutes, one use)`), err && h('span', { class: 'set-status', 'data-status': 'error' }, err))),
+      d.isOwner && h('button', { class: 'btn', type: 'button', disabled: busy, onclick: async () => { const r = await wb().teamInvite(); invite = r.ok ? 'x' : ''; err = r.ok ? '' : r.error; if (r.ok) flash('good', 'Team code copied. Send it to your friend.'); refresh(); } }, 'Invite a friend'),
+      invite && h('span', { class: 'dim' }, 'Copied. Valid 10 minutes, one friend.'), err && h('span', { class: 'set-status', 'data-status': 'error' }, err))),
     ...d.members.map((m) => h('div', { class: 'panel set' }, h('h3', { class: 'set-title' }, `${m.name}${m.self ? ' (you)' : ''} · ${m.online ? 'sharing' : 'not sharing'}${m.updated ? ` · ${ago(m.updated)}` : ''}`),
       m.agents.length ? m.agents.map((a) => h('div', { class: 'tr-game' }, h('span', {}, a.name, h('span', { class: 'dim' }, a.area ? ` · ${a.area}` : '')), h('span', { class: 'mono dim' }, a.model || ''), h('span', { class: 'task-state ' + (a.status === 'working' ? 'running' : 'done') }, a.status))) : h('p', { class: 'dim' }, 'No agents shared.'),
       d.isOwner && !m.self && h('div', { class: 'set-actions' }, h('button', { class: 'btn', type: 'button', onclick: async () => { if (await confirmDialog({ title: `Remove ${m.name}?`, yes: 'Remove', body: [h('p', {}, `${m.name} loses access to the team immediately.`)] })) act(() => wb().teamRemove(m.id)); } }, 'Remove')))));

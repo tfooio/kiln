@@ -62,3 +62,13 @@ test('client: sharing is off by default, cannot be enabled before joining, https
   const dir = tmp(); const down = createTeam({ dir, memberKeys: createKeystore({ file: path.join(dir, 'm'), safeStorage: safe }), ownerKeys: createKeystore({ file: path.join(dir, 'o'), safeStorage: safe }), getAgents: () => [], fetchImpl: async () => { throw new Error('offline'); } });
   down.configure({ url: 'https://relay.example', name: 'Z' }); assert.match((await down.join('ABCDEFGHJK')).error, /Could not reach/);
 });
+
+test('team code: one pasted string carries the relay address and invite; bad codes fail cleanly', async () => {
+  const { mk } = await rig(); const owner = mk(); const a = mk();
+  owner.configure({ url: 'https://relay.example', name: 'Owner' }); owner.setOwnerToken(OWNER);
+  const inv = await owner.invite(); assert.match(inv.teamCode, /^KILN-/);
+  a.configure({ name: 'Ann' }); assert.equal((await a.join(inv.teamCode)).ok, true); assert.equal(a.view().url, 'https://relay.example');
+  const b = mk(); b.configure({ name: 'Bob' }); assert.match((await b.join('KILN-%%%')).error, /not valid/);
+  const evil = 'KILN-' + Buffer.from(JSON.stringify({ u: 'http://evil.example', c: 'x' })).toString('base64url');
+  assert.match((await b.join(evil)).error, /not valid/);
+});
