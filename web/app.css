@@ -219,6 +219,8 @@ button.card:active { transform: scale(.985); }
 /* dialog */
 .scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); display: grid; place-items: center; z-index: 20; }
 .dialog { width: min(520px, calc(100vw - 48px)); background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px 24px; display: grid; gap: 12px; box-shadow: 0 24px 60px rgba(0, 0, 0, .4); }
+.dialog { max-height: calc(100vh - 48px); grid-template-rows: auto minmax(0, 1fr) auto; }
+.dialog-body { display: grid; gap: 12px; overflow-y: auto; min-height: 0; padding-right: 4px; }
 .dialog p { color: var(--text2); }
 .dialog .set-actions { justify-content: flex-end; margin-top: 4px; }
 

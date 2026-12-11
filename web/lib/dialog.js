@@ -10,7 +10,7 @@ export function confirmDialog({ title, body, yes = 'Turn on', no = 'Cancel' }) {
     const cancel = h('button', { class: 'btn', type: 'button', onclick: () => finish(false) }, no);
     const ok = h('button', { class: 'btn primary', type: 'button', onclick: () => finish(true) }, yes);
     const box = h('div', { class: 'dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
-      h('h3', { class: 'set-title' }, title), ...body, h('div', { class: 'set-actions' }, cancel, ok));
+      h('h3', { class: 'set-title' }, title), h('div', { class: 'dialog-body' }, ...body.filter(Boolean)), h('div', { class: 'set-actions' }, cancel, ok));
     const scrim = h('div', { class: 'scrim', onclick: (e) => { if (e.target === scrim) finish(false); } }, box);
     document.addEventListener('keydown', onKey, true);
     document.body.append(scrim);
