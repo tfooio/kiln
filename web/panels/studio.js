@@ -33,6 +33,17 @@ function steps(r) {
 
 const badge = (ok, yes, no) => h('span', { class: 'set-status', 'data-status': ok ? 'good' : 'idle' }, ok ? yes : no);
 
+function setupCard() {
+  const repo = h('input', { class: 'rename tr-in', type: 'text', placeholder: 'GitHub project, e.g. tfooio/destroy-the-city', 'aria-label': 'GitHub project', autocomplete: 'off' });
+  return h('div', { class: 'panel set' }, h('h3', { class: 'set-title' }, 'Get a friend\'s project'),
+    h('p', { class: 'dim' }, 'New to GitHub? Paste the project name, press Copy, open Claude Code in an empty folder and paste. Claude does the setup and asks before installing anything.'),
+    h('div', { class: 'set-actions' }, repo, h('button', { class: 'btn primary', type: 'button', onclick: async () => {
+      const t = repo.value.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/\/+$/, '');
+      const ok = await wb().studioCopy('setup:' + t);
+      flash(ok ? 'good' : 'error', ok ? 'Copied. Paste it into Claude Code.' : 'Type it like owner/name, for example tfooio/destroy-the-city.');
+    } }, 'Copy setup prompt')));
+}
+
 function detail(project) {
   const i = project.index ?? 0;
   if (!res || forIndex !== i) { load(i, refresh); return h('p', { class: 'set-status', 'data-status': 'checking' }, 'Checking your setup'); }
@@ -47,6 +58,7 @@ function detail(project) {
           ...(!s.done ? (s.act || []) : []).map(([w, label]) => h('button', { class: 'btn', type: 'button', onclick: () => wb().studioOpen(w) }, label)),
           !s.done && s.copy && h('button', { class: 'btn', type: 'button', onclick: async () => { copied = (await wb().studioCopy('studio-mcp')) ? 'Copied' : 'Copy failed'; flash(copied === 'Copied' ? 'good' : 'error', copied === 'Copied' ? 'Command copied. Paste it into a terminal.' : 'Could not copy. Select the command and copy it by hand.'); refresh(); } }, copied || 'Copy')))),
       h('div', { class: 'set-actions' }, h('button', { class: 'btn', type: 'button', onclick: () => { res = null; refresh(); } }, 'Check again'))),
+    setupCard(),
     h('div', { class: 'panel set' }, h('h3', { class: 'set-title' }, 'Studio plugins'),
       ...PLUGINS.map(plug),
       h('div', { class: 'set-actions' }, h('button', { class: 'btn', type: 'button', onclick: async () => {
