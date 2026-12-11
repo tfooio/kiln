@@ -110,3 +110,11 @@ test('start: the headless rate_limit_event becomes a status-line-shaped reading'
   assert.equal(rd.five.pct, 50); assert.equal(rd.five.resets, 1900000000); assert.equal(rd.week.pct, 10);
   assert.equal(r.result.text, 'ok');
 });
+
+test('mcpTools: lists user and project servers from ~/.claude.json, ignores odd names and project .mcp.json', async () => {
+  const fs = await import('node:fs'); const os = await import('node:os'); const path = await import('node:path');
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-mcp-')); const proj = path.join(home, 'p'); fs.mkdirSync(proj);
+  fs.writeFileSync(path.join(home, '.claude.json'), JSON.stringify({ mcpServers: { a: {}, 'bad name!': {} }, projects: { [proj]: { mcpServers: { b: {} } } } }));
+  fs.writeFileSync(path.join(proj, '.mcp.json'), JSON.stringify({ mcpServers: { c: {} } }));
+  assert.deepEqual(R.mcpTools(proj, home).sort(), ['mcp__a', 'mcp__b']);
+});
