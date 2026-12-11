@@ -49,7 +49,7 @@ function paintStats() {
 function paintProjects() {
   const names = state.projects.map((p) => p.name);
   if (names.length < 2) return projectSlot.replaceChildren(h('span', { class: 'project-name' }, names[0] || 'No project yet'));
-  projectSlot.replaceChildren(h('select', { 'aria-label': 'Project', onchange: (e) => { state.index = e.target.selectedIndex; paintStats(); route(); } },
+  projectSlot.replaceChildren(h('select', { 'aria-label': 'Project', onchange: (e) => { state.index = e.target.selectedIndex; try { localStorage.setItem('kiln.project', state.projects[state.index]?.name || ''); } catch { /* storage off */ } paintStats(); route(); } },
     names.map((n, i) => h('option', { value: i, selected: i === state.index }, n))));
 }
 
@@ -312,7 +312,12 @@ function route() {
 }
 
 // ---- data -----------------------------------------------------------------
+let restored = false;
 function onData(prevNames) {
+  if (!restored && state.projects.length) { // first load: reopen the project that was selected last time
+    restored = true; let want = ''; try { want = localStorage.getItem('kiln.project') || ''; } catch { /* storage off */ }
+    const i = state.projects.findIndex((p) => p.name === want); if (i >= 0) state.index = i;
+  }
   state.index = Math.max(0, Math.min(state.index, state.projects.length - 1));
   if (state.projects.map((p) => p.name).join('\n') !== prevNames) paintProjects();
   paintStats();
