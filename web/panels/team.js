@@ -29,7 +29,7 @@ function setup(d) {
     h('p', { class: 'dim' }, 'Set up once: paste the relay address and owner token, then press the button. It checks them with the relay and copies a team code for your first friend.'),
     h('div', { class: 'set-actions' }, url), h('div', { class: 'set-actions' }, owner),
     h('p', { class: 'set-status', 'data-status': d.isOwner ? 'good' : 'idle' }, d.isOwner ? 'Owner token saved on this PC.' : 'No owner token saved yet.'),
-    h('div', { class: 'set-actions' }, h('button', { class: 'btn primary', type: 'button', disabled: busy, onclick: () => act(async () => { await wb().teamSet({ url: url.value }); if (owner.value) { const k = await wb().teamOwnerToken(owner.value); if (!k.ok) return k; } return wb().teamInvite(); }, 'It works. Team code copied. Send it to your friend.') }, d.isOwner ? 'Make a team code for a friend' : 'Save and make a team code'))));
+    h('div', { class: 'set-actions' }, h('button', { class: 'btn primary', type: 'button', disabled: busy, onclick: () => act(async () => { if (url.value.trim()) await wb().teamSet({ url: url.value.trim() }); else if (!d.url) return { ok: false, error: 'Paste the relay address first (the https://...workers.dev link).' }; if (owner.value) { const k = await wb().teamOwnerToken(owner.value); if (!k.ok) return k; } return wb().teamInvite(); }, 'It works. Team code copied. Send it to your friend.') }, d.isOwner ? 'Make a team code for a friend' : 'Save and make a team code'))));
 }
 
 function members(d) {

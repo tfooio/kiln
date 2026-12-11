@@ -28,7 +28,7 @@ function createTeam({ dir, memberKeys, ownerKeys, getAgents, fetchImpl = globalT
   }
   return {
     view: () => ({ url: cur.url, name: cur.name, sharing: cur.sharing, joined: cur.joined, isOwner: ownerKeys.has(), members: cache.members, at: cache.at, error: cache.error }),
-    configure(p) { cur = clean({ ...cur, url: p?.url ?? cur.url, name: p?.name ?? cur.name }); save(); return { ok: true }; },
+    configure(p) { cur = clean({ ...cur, url: p?.url || cur.url, name: p?.name ?? cur.name }); save(); return { ok: true }; },
     setSharing(on) { cur.sharing = Boolean(on) && cur.joined; save(); return { ok: true }; },
     setOwnerToken: (t) => ownerKeys.set(t),
     async join(input) {
